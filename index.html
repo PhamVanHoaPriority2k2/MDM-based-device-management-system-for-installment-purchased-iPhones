@@ -1563,7 +1563,7 @@ html[data-theme=dark] .vnd{color:#4ade80!important}
  <p class="fpnote">Trường hợp quên thông tin, bạn có thể liên hệ Admin để được hỗ trợ nhanh nhất:<br>Zalo <a href="https://zalo.me/0869719516" target="_blank" rel="noopener">0869 719 516</a> · <a href="mailto:phamvanhoaprogrammer@gmail.com">phamvanhoaprogrammer@gmail.com</a></p>
  <a href="#" class="flink fpback" id="fpBack">← Quay lại đăng nhập</a>
 </form>
-<div class="lookup" id="lookupBox"><h5><img class="lk-ico" src="https://img.icons8.com/3d-fluent/100/todo-list.png" alt="" width="100" height="100" draggable="false" onerror="this.replaceWith(document.createTextNode('📋'))"> Tra cứu đơn hàng</h5><div class="lk-row"><input id="lk_code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Nhập mã đơn (MDM…)"><button type="button" id="lk_btn"><span>Tra cứu</span><img class="lk-go" src="https://img.icons8.com/3d-fluent/100/circled-right.png" alt="" width="100" height="100" draggable="false" onerror="this.remove()"></button></div><div id="lk_res"></div></div>
+<div class="lookup" id="lookupBox"><h5><img class="lk-ico" src="https://img.icons8.com/3d-fluent/100/todo-list.png" alt="" width="100" height="100" draggable="false" onerror="this.replaceWith(document.createTextNode('📋'))"> Tra cứu đơn hàng</h5><div class="lk-row"><input id="lk_code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Nhập mã đơn (MDM…)"><button type="button" id="lk_btn"><span>Tra cứu</span></button></div><div id="lk_res"></div></div>
 <p class="authnote">Mật khẩu admin được mã hóa (PBKDF2). Tài khoản thuê do Admin cấp sau khi duyệt.</p>
 <footer class="adminfoot"><img class="ic ic-f" src="https://img.icons8.com/3d-fluent/100/developer.png" alt="" draggable="false" data-fb="👤" onerror="this.replaceWith(document.createTextNode(this.dataset.fb))"> Admin: <b>Phạm Văn Hoà Programmer</b> 🇻🇳<br><img class="ic ic-f" src="https://img.icons8.com/color/96/zalo.png" alt="" draggable="false" data-fb="💬" onerror="this.replaceWith(document.createTextNode(this.dataset.fb))"> Zalo: <a href="https://zalo.me/0869719516" target="_blank" rel="noopener">0869 719 516</a> · <img class="ic ic-f" src="https://img.icons8.com/fluency/96/new-post.png" alt="" draggable="false" data-fb="✉" onerror="this.replaceWith(document.createTextNode(this.dataset.fb))"> Email: <a href="mailto:phamvanhoaprogrammer@gmail.com">phamvanhoaprogrammer@gmail.com</a><span class="ck-wrap"><br><a href="#" class="ck-reopen">🍪 Quản lý cookie</a></span></footer>
 </div></div>
@@ -5188,8 +5188,6 @@ html[data-theme=dark] #authScreen .ownerbox .ob-n,html[data-theme=dark] #authScr
 #authScreen .lookup h5{display:flex;align-items:center;gap:7px}
 #authScreen .lookup .lk-ico{width:22px;height:22px;flex:none;object-fit:contain}
 #authScreen #lk_btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-#authScreen #lk_btn .lk-go{width:22px;height:22px;flex:none;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));transition:transform .15s}
-#authScreen #lk_btn:hover .lk-go{transform:translateX(2px)}
 /* ===== kết quả tra cứu đơn: nhỏ gọn, mỗi thông tin một ô nhỏ ===== */
 #authScreen .lookup .lk-card{margin-top:8px;padding:9px 10px;border-radius:12px}
 #authScreen .lookup .lk-h{font-size:13.5px;gap:7px;line-height:1.2}
