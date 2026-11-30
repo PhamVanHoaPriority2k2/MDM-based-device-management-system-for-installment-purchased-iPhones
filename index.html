@@ -1850,7 +1850,7 @@ function card(d) {
     <div class="card-h">
       <label class="sel-chk" title="Chọn thiết bị"><input type="checkbox" data-sel="${d.id}" ${selDev.has(String(d.id)) ? 'checked' : ''}><i></i></label>
       <div class="t"><h3>${APPLE_IC}<span class="dn">${esc(d.name)}</span> <button data-a="rename" title="Đổi tên">✎</button></h3><div class="model">${esc(d.model)}</div></div>
-      <div class="tags"><span class="tag ${d.plan === 'VIP' ? 'vip' : ''}">${ic(d.plan === 'VIP' ? 'vip' : 'basic')} ${esc(d.plan)}</span><span class="tag">✉ ${email}</span>${ROLE === 'admin' ? `<span class="tag" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe">${ic(ownerOf(d) === adminName() ? 'dev' : 'user')} ${esc(ownerOf(d))}</span>` : ''}</div>
+      <div class="tags"><span class="tag">✉ ${email}</span>${ROLE === 'admin' ? `<span class="tag" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe">${ic(ownerOf(d) === adminName() ? 'dev' : 'user')} ${esc(ownerOf(d))}</span>` : ''}</div>
     </div>
     <div class="body">
       <div class="phone ${phoneCls}" data-a="screen" title="Xem màn hình thiết bị">${d.online ? wifiOn : wifiOff}<span>${phoneTxt}</span>${d.notif && !d.notif.seen ? '<span class="bell">🔔</span>' : ''}</div>
@@ -1865,9 +1865,9 @@ function card(d) {
           ${d.phone ? `<b data-a="phone" style="cursor:pointer" title="Sửa SĐT">${esc(d.phone)}</b>` : `<button class="link" data-a="phone">Thêm SĐT khách</button>`}
           <button class="refresh ${refreshing.has(d.id) ? 'spin' : ''}" data-a="refresh">⟳ Làm mới</button>
         </div>
-        <div class="row">${ic(stCls === 'ok' ? 'active' : 'inactive')}<span class="act ${stCls}">${stTxt}</span>${d.bypass ? '<span class="mini">Bypass ON</span>' : ''}${d.passCleared ? '<span class="mini" style="background:#e0e7ff;color:#3730a3">Pass đã xóa</span>' : ''}${d.passChanged && !d.passCleared ? '<span class="mini" style="background:#fef3c7;color:#92400e">Pass đã đổi</span>' : ''}</div>
+        <div class="row">${ic(stCls === 'ok' ? 'active' : 'inactive')}<span class="act ${stCls}">${stTxt}</span>${d.bypass ? '<span class="mini">Chống bypass ON</span>' : ''}${d.passCleared ? '<span class="mini" style="background:#e0e7ff;color:#3730a3">Pass đã xóa</span>' : ''}${d.passChanged && !d.passCleared ? '<span class="mini" style="background:#fef3c7;color:#92400e">Pass đã đổi</span>' : ''}</div>
         <div class="pkg">
-          <div style="font-weight:600">⏱ Gói: ${esc(d.plan)}</div>
+          <div style="font-weight:600">⏱ Còn ${daysLeft(d)} ngày</div>
           <div class="bar-bg"><div class="bar-fg ${lvl}" style="width:${pct}%"></div></div>
           <div class="l2"><span>Hết hạn:</span><span class="days ${lvl}">${exp ? 'Đã hết hạn' : 'Còn ' + dl + ' ngày'}</span><span>${fmtDate(d.expiry)}</span></div>
         </div>
@@ -1882,8 +1882,9 @@ function card(d) {
       <button class="a pur" data-a="app-lock">${ic('appstore')} ${d.lockedApps && d.lockedApps.length ? `App đã khóa (${d.lockedApps.length})` : 'Khóa app'}</button>
       <button class="a warn" data-a="alert">🔔 Cảnh báo</button>
       <button class="a gray" data-a="locate">${ic('loc')} Định vị</button>
-      <button class="a ${d.bypass ? 'grn' : 'gray'}" data-a="bypass">🛡 Bypass${d.bypass ? ' ✓' : ''}</button>
-      <button class="a red" data-a="icloud">${ic('icloud')} ${d.icloud === 'locked' ? '<span class="dot"></span>' : ''} iCloud</button>
+      <button class="a ${d.bypass ? 'grn' : 'gray'}" data-a="bypass">🛡 Chống bypass${d.bypass ? ' ✓' : ''}</button>
+      <button class="a red" data-a="icloud">${ic('icloud')} ${d.icloud === 'locked' ? '<span class="dot"></span>' : ''} iCloud${d.icloud === 'locked' ? ' ON' : ''}</button>
+      <button class="a red" data-a="icloudrm" ${(d.icloud !== 'locked' || pending(d, 'icloudRemove')) ? 'disabled' : ''}>${ic('icloud')} Gỡ iCloud</button>
       <button class="a gray" data-a="clearpass">${ic('pass')} Clear Pass</button>
       <button class="a gold" data-a="setpass" ${pending(d, 'setpass') ? 'disabled' : ''}>${ic('setpass')} Đổi Passcode</button>
       <button class="a pur" data-a="renew">🕒 Gia hạn</button>
@@ -2002,8 +2003,8 @@ const CMD = {
   unlock:  { label: 'Mở khóa', steps: ['Gửi lệnh tới APNs', 'Thiết bị đã nhận lệnh', 'Đang mở khóa'] },
   alert:   { label: 'Gửi cảnh báo', steps: ['Gửi thông báo tới APNs', 'Thiết bị đã nhận'] },
   locate:  { label: 'Định vị', steps: ['Gửi yêu cầu vị trí', 'Thiết bị đang dò GPS', 'Đang nhận tọa độ'] },
-  bypass:  { label: 'Bypass', steps: ['Gửi lệnh', 'Đang cấu hình profile', 'Áp dụng cấu hình'] },
-  icloudCheck:  { label: 'Kiểm tra iCloud', steps: ['Kết nối máy chủ', 'Đọc trạng thái Tìm iPhone'] },
+  bypass:  { label: 'Chống bypass', steps: ['Gửi lệnh', 'Đang cấu hình profile', 'Áp dụng cấu hình'] },
+  icloudCheck:  { label: 'Kiểm tra iCloud', steps: ['Kết nối máy chủ', 'Đọc trạng thái Tìm thiết bị'] },
   icloudRemove: { label: 'Gỡ iCloud', steps: ['Kết nối Apple ID', 'Xác thực thiết bị', 'Gửi yêu cầu gỡ Activation Lock', 'Chờ Apple phản hồi', 'Hoàn tất'], ms: 850 },
   setpass:      { label: 'Đổi Passcode', steps: ['Gửi lệnh tới APNs', 'Thiết bị xác nhận', 'Đang đặt passcode mới'] },
   clearpass:    { label: 'Clear Pass', steps: ['Gửi lệnh ClearPasscode', 'Thiết bị xác nhận', 'Đang xóa mật mã'] },
@@ -2025,7 +2026,7 @@ const EX = {
     d.loc = { lat: b[0] + (Math.random() - .5) * .004, lng: b[1] + (Math.random() - .5) * .004, addr: b[2], acc: Math.round(8 + Math.random() * 30), ts: T() };
     return `Vị trí: ${b[2]}`;
   },
-  bypass(d) { d.bypass = !d.bypass; return d.bypass ? 'Đã bật Bypass' : 'Đã tắt Bypass'; },
+  bypass(d) { d.bypass = !d.bypass; return d.bypass ? 'Đã bật Chống bypass' : 'Đã tắt Chống bypass'; },
   icloudCheck() { return 'Đã cập nhật trạng thái iCloud'; },
   icloudRemove(d) { d.icloud = 'clean'; return 'Đã gỡ khóa iCloud thành công'; },
   setpass(d, a) { d.passcode = a.code; d.passChanged = T(); d.passCleared = 0; return 'Đã đổi passcode thiết bị thành công'; },
@@ -2112,14 +2113,34 @@ function showSetPass(d) {
   c1.focus();
 }
 
+/* Gỡ iCloud: phải nhập lại đúng tài khoản + mật khẩu iCloud đã lưu cho thiết bị */
+function showICloudRemove(d) {
+  if (!d.icloudAcc || !d.icloudPw) { toast('Thiết bị chưa lưu tài khoản/mật khẩu iCloud. Hãy nhập trong mục Sửa thiết bị trước khi gỡ.', 'warn'); return; }
+  modal(`<h4>${ic('icloud')} Gỡ iCloud – ${esc(d.name)}</h4>
+    <p style="font-size:13px;color:#64748b;margin-bottom:8px">Nhập lại đúng tài khoản và mật khẩu iCloud của thiết bị để xác nhận gỡ. iCloud và Tìm thiết bị sẽ chuyển sang OFF.</p>
+    <label>Tài khoản iCloud</label><input id="rm_acc" autocomplete="off" placeholder="email hoặc SĐT">
+    <label>Mật khẩu iCloud</label><div class="pw"><input id="rm_pw" type="password" autocomplete="new-password"><button type="button" id="rm_pwt" title="Hiện/ẩn mật khẩu">Hiện</button></div>
+    <div id="rm_err" role="alert" style="color:#dc2626;font-weight:700;font-size:12.5px;min-height:18px;margin-top:6px"></div>
+    ${btns('Hủy', 'Gỡ iCloud')}`);
+  $('#mc').onclick = close;
+  $('#rm_pwt').onclick = () => { const i = $('#rm_pw'); i.type = i.type === 'password' ? 'text' : 'password'; $('#rm_pwt').textContent = i.type === 'password' ? 'Hiện' : 'Ẩn'; };
+  const go = () => {
+    const acc = $('#rm_acc').value.trim(), pw = $('#rm_pw').value;
+    if (!acc || !pw) return $('#rm_err').textContent = 'Vui lòng nhập tài khoản và mật khẩu iCloud';
+    if (acc.toLowerCase() !== String(d.icloudAcc).trim().toLowerCase() || pw !== d.icloudPw) { $('#rm_pw').value = ''; return $('#rm_err').textContent = 'Tài khoản hoặc mật khẩu iCloud không đúng'; }
+    close(); enqueue(d, 'icloudRemove');
+  };
+  $('#mo').onclick = go;
+  ['rm_acc', 'rm_pw'].forEach(id => $('#' + id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }));
+}
 function showICloud(d) {
   const lk = d.icloud === 'locked';
   modal(`<h4>${ic('icloud')} iCloud – ${esc(d.name)}</h4>
-    <dl class="kv"><dt>Tìm iPhone</dt><dd>${lk ? '🔴 Đang bật' : '🟢 Đã tắt'}</dd><dt>Activation Lock</dt><dd>${lk ? '🔴 Đang khóa' : '🟢 Không'}</dd><dt>Apple ID</dt><dd>${d.icloudAcc ? esc(d.icloudAcc) : lk ? 'k•••••@icloud.com' : '—'}</dd><dt>Kiểm tra lúc</dt><dd>${fmtTime(T())}</dd></dl>
+    <dl class="kv"><dt>iCloud</dt><dd>${lk ? '🟢 ON' : '⚪ OFF'}</dd><dt>Tìm thiết bị</dt><dd>${lk ? '🟢 ON' : '⚪ OFF'}</dd><dt>Activation Lock</dt><dd>${lk ? '🟢 Đang bật' : '⚪ Không'}</dd><dt>Apple ID</dt><dd>${d.icloudAcc ? esc(d.icloudAcc) : lk ? 'k•••••@icloud.com' : '—'}</dd><dt>Kiểm tra lúc</dt><dd>${fmtTime(T())}</dd></dl>
     <div class="btns"><button class="b-cancel" id="mc">Đóng</button><button class="b-cancel" id="chk">Kiểm tra lại</button>${lk ? '<button class="b-danger" id="rm">Gỡ iCloud</button>' : ''}</div>`);
   $('#mc').onclick = close;
   $('#chk').onclick = () => { close(); enqueue(d, 'icloudCheck', { ui: true }); };
-  if (lk) $('#rm').onclick = () => { close(); typedConfirm('Gỡ khóa iCloud', `Yêu cầu Apple gỡ Activation Lock cho <b>${esc(d.name)}</b>.`, 'GỠ', 'Gỡ iCloud', () => enqueue(d, 'icloudRemove')); };
+  if (lk) $('#rm').onclick = () => { close(); showICloudRemove(d); };
 }
 
 function showScreen(d) {
@@ -2144,11 +2165,11 @@ function showDetail(d, tab = 'info') {
   const tabs = `<div class="tabs">${[['info','Thông tin'],['loan','Khoản vay'],['log','Nhật ký'],['ren','Gia hạn']].map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 'info') body = `<dl class="kv"><dt>Tên thiết bị</dt><dd>${APPLE_IC}${esc(d.name)}</dd><dt>Tên kiểu máy</dt><dd>${esc(d.model)}</dd><dt>Số máy</dt><dd>${dash(d.modelNumber)}</dd><dt>Phần mềm</dt><dd>${dash(d.ios)}</dd><dt>Số sê-ri</dt><dd>${esc(d.serial)}</dd>
-    <dt>IMEI</dt><dd>${dash(d.imei)}</dd><dt>ICCID</dt><dd>${dash(d.iccid)}</dd><dt>MEID</dt><dd>${dash(d.meid)}</dd><dt>SEID</dt><dd>${dash(d.seid)}</dd>
+    <dt>IMEI</dt><dd>${dash(d.imei)}</dd><dt>ICCID</dt><dd>${dash(d.iccid)}</dd><dt>SEID</dt><dd>${dash(d.seid)}</dd>
     <dt>TK iCloud</dt><dd>${dash(d.icloudAcc)}</dd><dt>MK iCloud</dt><dd>${d.icloudPw ? `<span id="pwv">••••••••</span> <button class="link" id="pwt" style="font-style:normal;color:#2563eb;font-weight:600">Hiện</button>` : '—'}</dd>
     <dt>SĐT khách</dt><dd>${dash(d.phone)}</dd>
-    <dt>Kết nối</dt><dd>${d.online ? 'Online' : 'Offline ' + offlineFor(d)}</dd><dt>Trạng thái</dt><dd>${st}</dd><dt>Gói</dt><dd>${ic(d.plan === 'VIP' ? 'vip' : 'basic')} ${esc(d.plan)} · còn ${daysLeft(d)} ngày</dd><dt>Hết hạn</dt><dd>${fmtDate(d.expiry)}</dd>
-    <dt>Bypass</dt><dd>${d.bypass ? 'Bật' : 'Tắt'}</dd><dt>Khóa iCloud</dt><dd>${d.icloud === 'locked' ? 'Đang khóa' : 'Sạch'}</dd><dt>Lần cuối</dt><dd>${fmtTime(d.lastSeen)}</dd><dt>Vị trí cuối</dt><dd>${d.loc ? esc(d.loc.addr) : '—'}</dd></dl>`;
+    <dt>Kết nối</dt><dd>${d.online ? 'Online' : 'Offline ' + offlineFor(d)}</dd><dt>Trạng thái</dt><dd>${st}</dd><dt>Thời hạn</dt><dd>còn ${daysLeft(d)} ngày</dd><dt>Hết hạn</dt><dd>${fmtDate(d.expiry)}</dd>
+    <dt>Chống bypass</dt><dd>${d.bypass ? 'Bật' : 'Tắt'}</dd><dt>iCloud</dt><dd>${d.icloud === 'locked' ? 'ON' : 'OFF'}</dd><dt>Tìm thiết bị</dt><dd>${d.icloud === 'locked' ? 'ON' : 'OFF'}</dd><dt>Lần cuối</dt><dd>${fmtTime(d.lastSeen)}</dd><dt>Vị trí cuối</dt><dd>${d.loc ? esc(d.loc.addr) : '—'}</dd></dl>`;
   if (tab === 'loan') {
     const c = loanCalc(d);
     body = c ? `<dl class="kv"><dt>Ngày vay</dt><dd>${fmtDate(d.loanDate)}</dd><dt>Kỳ hạn</dt><dd>${d.loanMonths||1} tháng</dd><dt>Ngày kết thúc</dt><dd>${d.loanEndDate?fmtDate(d.loanEndDate):'—'}</dd><dt>Đã đóng</dt><dd>${(d.payments||[]).reduce((a,p)=>a+(p.months||0),0)} tháng</dd><dt>Quá hạn</dt><dd>${c.overdue} ngày</dd><dt>Số tiền vay</dt><dd>${fmtMoney(d.loanAmount)}</dd><dt>Lãi suất</dt><dd>${d.loanRate} ${RU[d.loanUnit || 'month'][0]}</dd><dt>Lãi mỗi ngày</dt><dd>${fmtMoney(c.perDay)}</dd><dt>Số ngày vay</dt><dd>${c.days} ngày</dd><dt>Lãi phát sinh</dt><dd style="color:#b45309">${fmtMoney(c.interest)}</dd><dt>Tổng phải thu</dt><dd style="font-size:15px">${fmtMoney(c.total)}</dd></dl>
@@ -2156,7 +2177,7 @@ function showDetail(d, tab = 'info') {
       : '<p>Thiết bị chưa có khoản vay. Bấm “Sửa thông tin” để thêm số tiền vay và lãi suất.</p>';
   }
   if (tab === 'log') body = `<div class="loglist">${d.log.length ? d.log.map(l => `<div><time>${fmtTime(l.t)}</time><span class="${l.type} ${logCls(l)}">${esc(l.msg)}</span></div>`).join('') : 'Chưa có nhật ký'}</div>`;
-  if (tab === 'ren') body = `<div class="loglist">${d.renewals.length ? d.renewals.map(r => `<div><time>${fmtTime(r.t)}</time><span>${esc(r.plan)} · +${r.days} ngày → ${fmtDate(r.to)}</span></div>`).join('') : 'Chưa có lần gia hạn nào'}</div>`;
+  if (tab === 'ren') body = `<div class="loglist">${d.renewals.length ? d.renewals.map(r => `<div><time>${fmtTime(r.t)}</time><span>+${r.days} ngày → ${fmtDate(r.to)}</span></div>`).join('') : 'Chưa có lần gia hạn nào'}</div>`;
   modal(`<h4>Chi tiết thiết bị</h4>${tabs}${body}<div class="btns"><button class="b-cancel" id="mc">Đóng</button><button class="b-ok" id="ed">✎ Sửa thông tin</button></div>`);
   $('#mc').onclick = close;
   $('#ed').onclick = () => showEdit(d);
@@ -2166,19 +2187,18 @@ function showDetail(d, tab = 'info') {
 }
 
 function showRenew(d) {
-  modal(`<h4>Gia hạn gói – ${esc(d.name)}</h4>
-    <label>Gói</label><select id="rp"><option ${d.plan === 'Thường' ? 'selected' : ''}>Thường</option><option ${d.plan === 'VIP' ? 'selected' : ''}>VIP</option></select>
+  modal(`<h4>Gia hạn – ${esc(d.name)}</h4>
     <label>Thời gian</label><select id="rd"><option value="30">30 ngày</option><option value="60">60 ngày</option><option value="90">90 ngày</option><option value="180">180 ngày</option></select>
     <p id="rv"></p>${btns('Hủy', 'Gia hạn')}`);
   const upd = () => { const n = +$('#rd').value, base = Math.max(d.expiry, T()); $('#rv').innerHTML = `Hạn mới: <b>${fmtDate(base + n * DAY)}</b>${isExp(d) ? ' (tính từ hôm nay)' : ''}`; };
   $('#rd').onchange = upd; upd();
   $('#mc').onclick = close;
   $('#mo').onclick = () => {
-    const n = +$('#rd').value, plan = $('#rp').value, wasExp = isExp(d);
-    d.expiry = Math.max(d.expiry, T()) + n * DAY; d.plan = plan;
+    const n = +$('#rd').value, wasExp = isExp(d);
+    d.expiry = Math.max(d.expiry, T()) + n * DAY;
     d.total = wasExp ? n : Math.max(d.total, daysLeft(d));
-    d.renewals.unshift({ t: T(), days: n, plan, to: d.expiry });
-    log(d, `Gia hạn gói ${plan} thêm ${n} ngày (đến ${fmtDate(d.expiry)})`, 'ok');
+    d.renewals.unshift({ t: T(), days: n, to: d.expiry });
+    log(d, `Gia hạn thêm ${n} ngày (đến ${fmtDate(d.expiry)})`, 'ok');
     if (d.expiredLocked) { d.expiredLocked = false; d.queue = d.queue.filter(c => !(c.type === 'lock' && c.args.auto)); if (d.locked) enqueue(d, 'unlock'); }
     close(); save(); render(); toast(`Đã gia hạn thêm ${n} ngày`);
   };
@@ -2196,16 +2216,15 @@ function devForm(d = {}) {
     <div class="fsec">Thông tin thiết bị</div>
     <div><label>Tên thiết bị *</label><input id="f_name" value="${v('name')}" placeholder="VD: Khách 07"></div>
     <div><label>Tên kiểu máy *</label><input id="f_model" list="dl_models" value="${v('model')}" placeholder="VD: iPhone 15 Pro"><datalist id="dl_models">${MODELS.map(m => `<option value="${m}">`).join('')}</datalist></div>
-    <div><label>Số máy (model number)</label><input id="f_mn" value="${v('modelNumber')}" placeholder="VD: MTUS3VN/A" style="text-transform:uppercase"></div>
+    <div><label>Số máy (model number)</label><input id="f_mn" value="${v('modelNumber')}" maxlength="9" placeholder="VD: MN9X2LL/A" style="text-transform:uppercase"></div>
     <div><label>Phiên bản phần mềm</label><input id="f_ios" value="${v('ios')}" placeholder="VD: 27.0.1"></div>
-    <div><label>Số sê-ri * (10–12 ký tự)</label><input id="f_serial" maxlength="12" value="${v('serial')}" placeholder="VD: F2LXK81ABC" style="text-transform:uppercase"></div>
+    <div><label>Số sê-ri * (12 ký tự)</label><input id="f_serial" maxlength="12" value="${v('serial')}" placeholder="VD: C6KSF1H6HG7J" style="text-transform:uppercase"></div>
     <div><label>SĐT khách</label><input id="f_phone" inputmode="tel" value="${v('phone')}" placeholder="09xx xxx xxx"></div>
-    <div><label>IMEI (15 số)</label><input id="f_imei" inputmode="numeric" maxlength="15" value="${v('imei')}" placeholder="VD: 356938035643809"></div>
-    <div><label>ICCID (18–20 số)</label><input id="f_iccid" inputmode="numeric" maxlength="20" value="${v('iccid')}" placeholder="VD: 8984012345678901234"></div>
-    <div><label>MEID (14 ký tự hex)</label><input id="f_meid" maxlength="14" value="${v('meid')}" placeholder="VD: A1000012345678" style="text-transform:uppercase"></div>
-    <div><label>SEID</label><input id="f_seid" value="${v('seid')}" placeholder="VD: 040E0A1B2C3D4E5F"></div>
-    ${isNew ? '<div><label>Gói dịch vụ</label><select id="f_plan"><option>Thường</option><option>VIP</option></select></div>' : ''}
+    <div><label>IMEI (15 số)</label><input id="f_imei" inputmode="numeric" maxlength="18" value="${esc(fmtImei(d.imei))}" placeholder="VD: 35 921207 357319 6"></div>
+    <div><label>ICCID (20 số, bắt đầu 89)</label><input id="f_iccid" inputmode="numeric" maxlength="20" value="${v('iccid')}" placeholder="VD: 89840480009457309626"></div>
+    <div><label>SEID (48 ký tự hex)</label><input id="f_seid" maxlength="48" value="${v('seid')}" placeholder="VD: 04343703583A800161730434189383626F62BB51CB87844C" style="text-transform:uppercase"></div>
     <div class="fsec">${ic('cloud3d', 'ic-lg')} Tài khoản iCloud</div>
+    ${isNew ? '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><span class="tag" style="background:#ecfdf5;color:#047857;border-color:#6ee7b7">🟢 iCloud: ON</span><span class="tag" style="background:#ecfdf5;color:#047857;border-color:#6ee7b7">🟢 Tìm thiết bị: ON</span><small style="color:#64748b;font-weight:600;align-self:center">Mặc định khi thêm thiết bị, luôn bật</small></div>' : ''}
     <div><label>Tài khoản</label><input id="f_acc" autocomplete="off" value="${v('icloudAcc')}" placeholder="email hoặc SĐT"></div>
     <div><label>Mật khẩu</label><div class="pw"><input id="f_pw" type="password" autocomplete="new-password" value="${v('icloudPw')}"><button type="button" id="f_pwt" title="Hiện/ẩn mật khẩu">Hiện</button></div></div>
     <div class="fsec">Khoản vay</div>
@@ -2268,7 +2287,7 @@ function readForm(self) {
   const f = {
     name: g('f_name'), model: g('f_model'), modelNumber: g('f_mn').toUpperCase(), ios: g('f_ios'),
     serial: g('f_serial').toUpperCase(), phone: g('f_phone'),
-    imei: g('f_imei').replace(/\s/g, ''), iccid: g('f_iccid').replace(/\s/g, ''), meid: g('f_meid').replace(/[\s:]/g, '').toUpperCase(), seid: g('f_seid'),
+    imei: g('f_imei').replace(/\s/g, ''), iccid: g('f_iccid').replace(/\s/g, ''), seid: g('f_seid').toUpperCase().replace(/\s/g, ''),
     icloudAcc: g('f_acc'), icloudPw: $('#f_pw').value,
     loanAmount: moneyVal(), loanDate: $('#f_ldate').value ? parseYmd($('#f_ldate').value) : 0, loanEndDate: $('#f_lend').value ? parseYmd($('#f_lend').value) : 0, loanMonths: +$('#f_lmonths').value || 1, payments: self ? (self.payments || []) : [], blacklisted: self ? !!self.blacklisted : false, loanRate: rateVal(), loanUnit: $('#f_lunit').value
   };
@@ -2277,12 +2296,12 @@ function readForm(self) {
   if (!f.name) err = 'Vui lòng nhập Tên thiết bị';
   else if (!f.model) err = 'Vui lòng nhập Tên kiểu máy';
   else if (!f.serial) err = 'Vui lòng nhập Số sê-ri';
-  else if (!/^[A-Z0-9]{10,12}$/.test(f.serial)) err = 'Số sê-ri phải gồm 10–12 chữ/số';
+  else if (!(self && self.serial === f.serial) && fmtCheck('sn', f.serial)) err = 'Không thể xác minh: ' + fmtCheck('sn', f.serial);
+  else if (f.modelNumber && !(self && self.modelNumber === f.modelNumber) && fmtCheck('mn', f.modelNumber)) err = 'Không thể xác minh: ' + fmtCheck('mn', f.modelNumber);
   else if (devices.some(x => x !== self && x.serial === f.serial)) err = 'Số sê-ri đã tồn tại';
-  else if (f.imei && !/^\d{15}$/.test(f.imei)) err = 'IMEI phải gồm đúng 15 chữ số';
-  else if (f.imei && !lkImeiOk(f.imei)) err = 'IMEI không hợp lệ: sai số kiểm tra (chữ số cuối phải là ' + lkLuhnCD(f.imei.slice(0, 14)) + ')';
-  else if (f.iccid && !/^\d{18,20}$/.test(f.iccid)) err = 'ICCID phải gồm 18–20 chữ số';
-  else if (f.meid && !/^[0-9A-F]{14}$/.test(f.meid)) err = 'MEID phải gồm 14 ký tự hex (0–9, A–F)';
+  else if (f.imei && !(self && self.imei === f.imei) && fmtCheck('imei', f.imei)) err = 'Không thể xác minh: ' + fmtCheck('imei', f.imei);
+  else if (f.iccid && !(self && self.iccid === f.iccid) && fmtCheck('iccid', f.iccid)) err = 'Không thể xác minh: ' + fmtCheck('iccid', f.iccid);
+  else if (f.seid && !(self && self.seid === f.seid) && fmtCheck('seid', f.seid)) err = 'Không thể xác minh: ' + fmtCheck('seid', f.seid);
   else if (f.loanAmount) {
     if (!f.loanDate) err = 'Vui lòng chọn Ngày bắt đầu vay';
     else if (isNaN(f.loanRate) || f.loanRate < 0) err = 'Vui lòng nhập Lãi suất hợp lệ';
@@ -2298,27 +2317,34 @@ function showAdd() {
   if (!walletGuard()) return;
   modal(`<h4>${ic('plus')} Thêm thiết bị</h4>${walletNote()}${devForm()}${btns('Hủy', 'Đăng ký')}`, true);
   wireForm();
-  { /* tự động nhận diện tên máy từ thiết bị đã liên kết */
-    const fm = $('#f_model'); fm.value = lkSrc.model; fm.readOnly = true; fm.style.borderColor = '#16a34a'; fm.title = 'Tên máy được nhận diện tự động từ thiết bị đã liên kết';
-    fm.insertAdjacentHTML('afterend', '<small style="display:block;margin-top:4px;color:#15803d;font-weight:700;font-size:12px">✔ Đã tự nhận diện từ thiết bị đã liên kết</small>');
-    if (lkSrc.modelNumber) $('#f_mn').value = lkSrc.modelNumber;
-    if (lkSrc.serial) $('#f_serial').value = lkSrc.serial;
-    if (lkSrc.imei) $('#f_imei').value = lkSrc.imei;
+  { /* chọn thiết bị đã liên kết → tự điền đúng thông tin máy đó; các mục còn lại để trống cho admin điền */
+    const srcs = lkSources(), pick = document.createElement('div');
+    pick.style.gridColumn = '1/-1';
+    pick.innerHTML = `<label>Chọn thiết bị đã liên kết *</label><select id="f_link">${srcs.map((x, i) => `<option value="${i}">${esc(x.model)} · ${esc(x.serial || x.label)}</option>`).join('')}</select><small id="f_linkhint" style="display:block;margin-top:4px;color:#15803d;font-weight:700;font-size:12px"></small>`;
+    $('#f_name').parentElement.before(pick);
+    const lock = (id, val) => { const el = $('#' + id); el.value = val || ''; el.readOnly = !!val; el.style.borderColor = val ? '#16a34a' : ''; el.title = val ? 'Tự điền từ thiết bị đã liên kết' : ''; };
+    const apply = () => {
+      const x = srcs[+$('#f_link').value] || srcs[0];
+      lock('f_model', x.model); lock('f_mn', x.modelNumber); lock('f_serial', x.serial); lock('f_imei', fmtImei(x.imei)); lock('f_iccid', x.iccid);
+      ['f_seid'].forEach(id => { const el = $('#' + id); el.value = ''; el.readOnly = false; el.style.borderColor = ''; });
+      $('#f_linkhint').textContent = '✔ Đã tự điền Tên máy, Số máy, Số sê-ri, IMEI, ICCID · SEID để trống cho admin điền';
+    };
+    $('#f_link').onchange = apply; apply();
   }
   $('#mc').onclick = close;
   $('#mo').onclick = async () => {
     const { f, err } = readForm(null);
     if (err) return $('#f_err').textContent = err;
     if (!walletGuard()) return;
-    const plan = $('#f_plan').value;
     const steps = ['Kiểm tra serial với Apple DEP', 'Gán profile MDM', 'Chờ thiết bị check-in', 'Hoàn tất đăng ký'];
     modal(`<h4>Đang đăng ký thiết bị…</h4><div class="prog"><i id="pb"></i></div><div class="stepl" id="sl">${steps.map(s => `<span>○ ${s}</span>`).join('')}</div>`);
     for (let i = 0; i < steps.length; i++) {
       $('#sl').innerHTML = steps.map((s, j) => `<span class="${j < i ? 'done' : j === i ? 'cur' : ''}">${j < i ? '✓' : j === i ? '⟳' : '○'} ${s}</span>`).join('');
       $('#pb').style.width = (i / steps.length * 100) + '%'; await sleep(800);
     }
-    const days = plan === 'VIP' ? 90 : 30;
-    const d = mkDev(Date.now(), f.name, f.model, f.ios, f.serial, f.phone, true, { ...f, plan, total: days, expiry: T() + days * DAY, lastSeen: T(), icloud: 'clean' });
+    const days = 30;
+    const d = mkDev(Date.now(), f.name, f.model, f.ios, f.serial, f.phone, true, { ...f, total: days, expiry: T() + days * DAY, lastSeen: T(), icloud: 'locked' });
+    d.icloud = 'locked'; /* thêm mới: iCloud ON + Tìm thiết bị ON, không cho OFF */
     d.owner = CUR; devices.push(d); log(d, 'Thiết bị đã được đăng ký vào hệ thống MDM', 'ok'); chargeDevice(d);
     if (d.loanAmount) log(d, `Tạo khoản vay ${fmtMoney(d.loanAmount)} · lãi ${d.loanRate}${RU[d.loanUnit][0]}`, 'ok');
     close(); render(); toast(`Đã thêm ${f.name}`);
@@ -2402,8 +2428,9 @@ $('#grid').addEventListener('click', e => {
   if (a === 'locate') { if (!d.online && d.loc) { showMap(d); toast('Thiết bị offline – hiển thị vị trí cuối'); return; } return enqueue(d, 'locate', { ui: true }); }
   if (a === 'bypass') return d.bypass
     ? enqueue(d, 'bypass')
-    : (modal(`<h4>Bật Bypass</h4><p>Áp dụng cấu hình bypass kích hoạt cho <b>${esc(d.name)}</b>?</p>${btns('Hủy', 'Bật Bypass')}`), $('#mc').onclick = close, $('#mo').onclick = () => { close(); enqueue(d, 'bypass'); });
+    : (modal(`<h4>Bật Chống bypass</h4><p>Áp dụng cấu hình chống bypass kích hoạt cho <b>${esc(d.name)}</b>?</p>${btns('Hủy', 'Bật Chống bypass')}`), $('#mc').onclick = close, $('#mo').onclick = () => { close(); enqueue(d, 'bypass'); });
   if (a === 'icloud') return showICloud(d);
+  if (a === 'icloudrm') return showICloudRemove(d);
   if (a === 'setpass') return showSetPass(d);
   if (a === 'clearpass') { modal(`<h4>Clear Pass</h4><p>Xóa mật mã màn hình của <b>${esc(d.name)}</b>? Khách sẽ phải đặt mật mã mới.</p>${btns('Hủy', 'Xác nhận')}`); $('#mc').onclick = close; $('#mo').onclick = () => { close(); enqueue(d, 'clearpass'); }; return; }
   if (a === 'renew') return showRenew(d);
@@ -4172,9 +4199,9 @@ const OKV = {
   rg_phone: v => isPhone(v) && !phoneTaken(v), rg_email: v => isEmail(v) && !emailTaken(v),
   rg_pw: v => pwValid(v), rg_pw2: v => !!v && pwValid(v) && v === ($('#rg_pw') || {}).value,
   fp_user: v => !!v, fp_email: v => isEmail(v), fp_pw: v => pwValid(v), fp_pw2: v => !!v && pwValid(v) && v === ($('#fp_pw') || {}).value,
-  f_name: v => !!v, f_model: v => !!v, f_serial: v => /^[A-Za-z0-9]{10,12}$/.test(v),
-  f_imei: v => /^\d{15}$/.test(v.replace(/\s/g, '')), f_iccid: v => /^\d{18,20}$/.test(v.replace(/\s/g, '')),
-  f_meid: v => /^[0-9A-Fa-f]{14}$/.test(v.replace(/[\s:]/g, '')), f_phone: v => isPhone(normPhone(v)),
+  f_name: v => !!v, f_model: v => !!v, f_serial: v => !fmtCheck('sn', v.toUpperCase()), f_mn: v => !fmtCheck('mn', v.toUpperCase()), f_seid: v => !fmtCheck('seid', v.toUpperCase()),
+  f_imei: v => !fmtCheck('imei', v.replace(/\s/g, '')), f_iccid: v => !fmtCheck('iccid', v.replace(/\s/g, '')),
+  f_phone: v => isPhone(normPhone(v)),
   wdn: v => /^\d{6,19}$/.test(v), wdh: v => v.trim().length >= 3, wdm: v => digits(v) > 0, wa: v => digits(v) >= topupMin()
 };
 const TK_SKIP = { search: 1, checkbox: 1, radio: 1, file: 1, range: 1, button: 1, submit: 1, reset: 1, color: 1, hidden: 1, image: 1, date: 1 };
@@ -4254,15 +4281,15 @@ const srvMsg = () => { const n = String(MT().srvNote || '').trim(); return n || 
 function maintMsg() { const m = MT(); return 'Hệ thống đang bảo trì' + (m.note ? ': ' + m.note : '.'); }
 const MT_GROUPS = [
   ['💰 Ví & tài chính', [['topup', 'Nạp tiền'], ['withdraw', 'Rút tiền'], ['history', 'Lịch sử nạp / rút'], ['finance', 'Quản lý vay']]],
-  ['📱 Quản lý thiết bị', [['add', 'Thêm thiết bị'], ['lock', 'Khóa / Mở máy'], ['applock', 'Khóa ứng dụng'], ['alert', 'Gửi cảnh báo'], ['locate', 'Định vị'], ['bypass', 'Bypass'], ['icloud', 'iCloud'], ['passcode', 'Clear / Đổi Passcode'], ['renew', 'Gia hạn'], ['devedit', 'Sửa thông tin thiết bị'], ['refresh', 'Làm mới thiết bị']]],
+  ['📱 Quản lý thiết bị', [['add', 'Thêm thiết bị'], ['lock', 'Khóa / Mở máy'], ['applock', 'Khóa ứng dụng'], ['alert', 'Gửi cảnh báo'], ['locate', 'Định vị'], ['bypass', 'Chống bypass'], ['icloud', 'iCloud'], ['passcode', 'Clear / Đổi Passcode'], ['renew', 'Gia hạn'], ['devedit', 'Sửa thông tin thiết bị'], ['refresh', 'Làm mới thiết bị']]],
   ['⚠ Thao tác nguy hiểm', [['wipe', 'Xóa trắng thiết bị'], ['mdm', 'Gỡ MDM'], ['remove', 'Xóa thiết bị khỏi hệ thống']]],
   ['🧰 Công cụ khác', [['detail', 'Chi tiết thiết bị'], ['log', 'Nhật ký hoạt động'], ['refreshall', 'Làm mới tất cả']]]
 ];
 const MT_FEATS = MT_GROUPS.flatMap(g => g[1]);
 /* nút trên thẻ thiết bị -> chức năng bảo trì tương ứng */
-const A2F = { lock: 'lock', unlock: 'lock', 'app-lock': 'applock', alert: 'alert', locate: 'locate', bypass: 'bypass', icloud: 'icloud', clearpass: 'passcode', setpass: 'passcode', renew: 'renew', detail: 'detail', screen: 'detail', phone: 'devedit', rename: 'devedit', refresh: 'refresh', wipe: 'wipe', mdm: 'mdm', remove: 'remove' };
+const A2F = { lock: 'lock', unlock: 'lock', 'app-lock': 'applock', alert: 'alert', locate: 'locate', bypass: 'bypass', icloud: 'icloud', icloudrm: 'icloud', clearpass: 'passcode', setpass: 'passcode', renew: 'renew', detail: 'detail', screen: 'detail', phone: 'devedit', rename: 'devedit', refresh: 'refresh', wipe: 'wipe', mdm: 'mdm', remove: 'remove' };
 /* nút đang bảo trì sẽ mờ + viền vàng đứt nét (chỉ với tài khoản thuê) */
-const MT_SEL = { lock: ['[data-a="lock"]', '[data-a="unlock"]'], applock: ['[data-a="app-lock"]'], alert: ['[data-a="alert"]'], locate: ['[data-a="locate"]'], bypass: ['[data-a="bypass"]'], icloud: ['[data-a="icloud"]'], passcode: ['[data-a="clearpass"]', '[data-a="setpass"]'], renew: ['[data-a="renew"]'], detail: ['[data-a="detail"]'], devedit: ['[data-a="phone"]', '[data-a="rename"]'], refresh: ['[data-a="refresh"]'], wipe: ['[data-a="wipe"]'], mdm: ['[data-a="mdm"]'], remove: ['[data-a="remove"]'], log: ['#logBtn'], finance: ['#financeBtn'], refreshall: ['#refreshAll'], history: ['#histBtn'], add: ['#addBtn'], topup: ['#walletChip'] };
+const MT_SEL = { lock: ['[data-a="lock"]', '[data-a="unlock"]'], applock: ['[data-a="app-lock"]'], alert: ['[data-a="alert"]'], locate: ['[data-a="locate"]'], bypass: ['[data-a="bypass"]'], icloud: ['[data-a="icloud"]', '[data-a="icloudrm"]'], passcode: ['[data-a="clearpass"]', '[data-a="setpass"]'], renew: ['[data-a="renew"]'], detail: ['[data-a="detail"]'], devedit: ['[data-a="phone"]', '[data-a="rename"]'], refresh: ['[data-a="refresh"]'], wipe: ['[data-a="wipe"]'], mdm: ['[data-a="mdm"]'], remove: ['[data-a="remove"]'], log: ['#logBtn'], finance: ['#financeBtn'], refreshall: ['#refreshAll'], history: ['#histBtn'], add: ['#addBtn'], topup: ['#walletChip'] };
 { const st = document.createElement('style'); st.id = 'mtStyle';
   st.textContent = Object.keys(MT_SEL).map(k => MT_SEL[k].map(x => `body[data-mt~="${k}"] ${x}`).join(',') + '{opacity:.5!important;filter:grayscale(.75)!important;outline:2px dashed #f59e0b!important;outline-offset:-2px}').join('');
   document.head.appendChild(st); }
@@ -4286,7 +4313,7 @@ function showMaint() {
     <div class="srvbox ${m.allUserLocked ? 'off' : 'on'}"><span class="srvst">Trạng thái: <b>${m.allUserLocked ? 'ĐANG KHÓA TOÀN BỘ' : 'ĐANG MỞ'}</b></span><button type="button" class="${m.allUserLocked ? 'b-ok' : 'b-danger'} wal-go" id="user_lock_all">${m.allUserLocked ? 'Mở khóa toàn bộ chức năng' : 'Khóa toàn bộ chức năng người dùng'}</button></div>
     <div class="fsec" style="margin-top:16px">Bảo trì từng chức năng / dịch vụ</div><p>Người dùng vẫn đăng nhập được, chỉ các chức năng được chọn tạm ngưng (nút mờ, báo đang bảo trì). Admin vẫn dùng bình thường.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px"><button type="button" class="b-danger" id="mt_all" style="padding:8px 14px;border-radius:10px;font-weight:800;font-size:13px">🛠 Chọn TẤT CẢ dịch vụ</button><button type="button" class="b-cancel" id="mt_none" style="padding:8px 14px;border-radius:10px;font-weight:700;font-size:13px">Bỏ chọn hết</button><span id="mt_cnt" style="align-self:center;font-size:12px;font-weight:700;color:#92400e"></span></div>
-    ${MT_GROUPS.map(g => `<div style="font-size:13px;font-weight:800;color:#334155;margin:12px 0 4px">${g[0]}</div><div class="lkgrid">${g[1].map(f => `<label><input type="checkbox" value="${f[0]}" ${fs.includes(f[0]) ? 'checked' : ''}> <img class="mt-check-ico" src="https://img.icons8.com/3d-fluent/100/checkmark.png" alt="" width="20" height="20" draggable="false" onerror="this.replaceWith(document.createTextNode('✓'))"> Bảo trì ${f[1].toLowerCase()}</label>`).join('')}</div>`).join('')}
+    ${MT_GROUPS.map((g, gi) => `<div class="mt-group-title">${gi === 0 ? '<img class="mt-group-icon wallet" src="https://img.icons8.com/3d-fluent/100/wallet.png" alt="Ví tài chính" draggable="false">' : gi === 2 ? '<img class="mt-group-icon risk" src="https://img.icons8.com/pulsar-gradient/48/high-risk.png" alt="Thao tác nguy hiểm" draggable="false">' : ''}<span>${g[0].replace(/^[^ ]+\s*/, '')}</span></div><div class="lkgrid">${g[1].map(f => `<label><input type="checkbox" value="${f[0]}" ${fs.includes(f[0]) ? 'checked' : ''}> <img class="mt-check-ico" src="https://img.icons8.com/3d-fluent/100/checkmark.png" alt="" width="20" height="20" draggable="false" onerror="this.replaceWith(document.createTextNode('✓'))"> Bảo trì ${f[1].toLowerCase()}</label>`).join('')}</div>`).join('')}
     <button type="button" class="b-ok wal-go" id="mt_feat">Lưu bảo trì chức năng</button>${btns('Đóng')}`, true);
   $('#mc').onclick = close;
   const mtBoxes = () => [...document.querySelectorAll('#modal .lkgrid input')], mtCnt = () => { const n = mtBoxes().filter(i => i.checked).length; $('#mt_cnt').textContent = `Đã chọn ${n}/${mtBoxes().length}`; };
@@ -4457,7 +4484,10 @@ syncAccess();
 const LK_ICON = {
   qr: 'https://img.icons8.com/3d-fluent/100/qr-code.png',
   on: 'https://img.icons8.com/3d-fluency/94/usb-connected.png',
-  off: 'https://img.icons8.com/3d-fluency/94/usb-disconnected.png'
+  off: 'https://img.icons8.com/3d-fluency/94/usb-disconnected.png',
+  addfile: 'https://img.icons8.com/3d-fluency/94/add-file.png',
+  cfgfile: 'https://img.icons8.com/3d-fluent/100/secured-file.png',
+  dl: 'https://img.icons8.com/3d-fluency/94/downloads.png'
 };
 const lkImg = (k, c, fb) => `<img class="ic ${c || ''}" src="${LK_ICON[k]}" alt="" draggable="false" decoding="async" data-fb="${fb}" onerror="this.replaceWith(document.createTextNode(this.dataset.fb))">`;
 /* [tên máy, mã máy (model identifier)] */
@@ -4484,11 +4514,12 @@ function LK() { try { const s = JSON.parse(localStorage.getItem(lkKey())); if (s
 function lkSave(s) { try { localStorage.setItem(lkKey(), JSON.stringify(s)); } catch (e) {} lkSyncAdd(); }
 
 /* thiết bị đang kết nối (nguồn nhận diện cho form Thêm thiết bị) */
-function lkConnSrc() { const t = LK(); if (t.cur) return { model: t.cur.model, modelNumber: t.cur.modelNumber, serial: t.cur.serial, imei: t.cur.imei }; const d = t.devs.find(x => x.on); return d ? { model: d.model, modelNumber: d.modelNumber, serial: d.serial, imei: d.imei } : null; }
+function lkSources() { const t = LK(), a = []; if (t.cur) a.push({ id: 'main', label: 'Thiết bị chính', model: t.cur.model, modelNumber: t.cur.modelNumber, serial: t.cur.serial, imei: t.cur.imei, iccid: t.cur.iccid }); t.devs.filter(x => x.on).forEach(x => a.push({ id: x.id, label: x.serial, model: x.model, modelNumber: x.modelNumber, serial: x.serial, imei: x.imei, iccid: x.iccid })); return a; }
+function lkConnSrc() { const t = LK(); if (t.cur) return { model: t.cur.model, modelNumber: t.cur.modelNumber, serial: t.cur.serial, imei: t.cur.imei, iccid: t.cur.iccid }; const d = t.devs.find(x => x.on); return d ? { model: d.model, modelNumber: d.modelNumber, serial: d.serial, imei: d.imei, iccid: d.iccid } : null; }
 function lkSyncAdd() { const b = $('#addBtn'); if (!b) return; const off = !lkConnSrc(); b.classList.toggle('lk-dim', off); b.setAttribute('aria-disabled', off ? 'true' : 'false'); b.title = off ? 'Liên kết thiết bị trước để dùng chức năng này' : ''; }
 setInterval(lkSyncAdd, 400); window.addEventListener('storage', lkSyncAdd);
 let lkBusy = false;
-const lkUI = { m1: '', m2: '', mn: '', sn: '', cm: '', ver: null, vsMsg: '', vsCls: '', mn1: '', sn1: '', im1: '', im: '', ver1: null, vs1Msg: '', vs1Cls: '' };
+const lkUI = { m1: '', m2: '', mn: '', sn: '', cm: '', ver: null, vsMsg: '', vsCls: '', mn1: '', sn1: '', im1: '', im: '', ic1: '', ic: '', ver1: null, vs1Msg: '', vs1Cls: '' };
 const lkAllNames = s => LK_BASE.concat(s.custom);
 function lkOpts(sel, s) {
   const og = LK_GROUPS.map(g => `<optgroup label="${esc(g[0])}">${g[1].map(m => `<option value="${esc(m[0])}" ${m[0] === sel ? 'selected' : ''}>${esc(m[0])}${m[1] ? ' · ' + esc(m[1]) : ''}</option>`).join('')}</optgroup>`).join('');
@@ -4542,7 +4573,7 @@ function lkRun(o) {
     document.querySelectorAll('.lk-ov').forEach(e => e.remove());
     const el = document.createElement('div'); el.className = 'lk-ov lk-' + o.kind;
     const n = o.steps.length, rev = !!o.reverse;
-    el.innerHTML = `<div class="lk-card" role="status" aria-live="polite"><div class="lk-ic"><i class="ring"></i><i class="ring2"></i><span class="from">${o.from}</span><span class="to">${o.to}</span></div><h5>${esc(o.title)}</h5><div class="sub">${esc(o.sub || '')}</div><div class="lk-bar"><div class="lk-fill" style="width:${rev ? 100 : 0}%"></div></div><div class="lk-pct">${rev ? 100 : 0}%</div><ul class="lk-steps">${o.steps.map(t => `<li><i></i><span>${esc(t)}</span></li>`).join('')}</ul></div>`;
+    el.innerHTML = `<div class="lk-card" role="status" aria-live="polite"><div class="lk-ic"><i class="ring"></i><i class="ring2"></i><span class="from">${o.from}</span><span class="to">${o.to}</span></div><h5>${esc(o.title)}</h5><div class="sub">${esc(o.sub || '')}</div>${o.note ? `<div class="lk-warn sm">⚠ ${esc(o.note)}</div>` : ''}<div class="lk-bar"><div class="lk-fill" style="width:${rev ? 100 : 0}%"></div></div><div class="lk-pct">${rev ? 100 : 0}%</div><ul class="lk-steps">${o.steps.map(t => `<li><i></i><span>${esc(t)}</span></li>`).join('')}</ul></div>`;
     document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show'));
     const fill = el.querySelector('.lk-fill'), pct = el.querySelector('.lk-pct'), lis = [...el.querySelectorAll('.lk-steps li')], h = el.querySelector('h5'), sub = el.querySelector('.sub');
     const dur = o.ms || Math.max(2800, n * 760), t0 = performance.now(), ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
@@ -4570,7 +4601,7 @@ async function lkConnect(model, onDone) {
   if (lkBusy) return; lkBusy = true;
   try {
     await lkRun({
-      kind: 'connect', title: 'Đang kết nối ' + model, sub: 'Giữ nguyên cáp USB và mở khóa màn hình iPhone', from: lkImg('off', '', '🔌'), to: lkImg('on', '', '✅'),
+      kind: 'connect', title: 'Đang kết nối ' + model, sub: 'Giữ nguyên cáp USB và mở khóa màn hình iPhone', note: 'Không rút hoặc làm lỏng cáp khi đang thiết lập để tránh treo táo, hư hỏng thiết bị. Thiết bị cần có từ 50% pin trở lên hoặc sạc đầy.', from: lkImg('off', '', '🔌'), to: lkImg('on', '', '✅'),
       okText: 'Kết nối thành công', okSub: model + ' đã sẵn sàng',
       steps: ['Phát hiện thiết bị qua cổng USB', 'Bắt tay bảo mật (pairing)', 'Xác nhận “Tin cậy máy tính này”', 'Đọc thông tin ' + model, 'Thiết lập phiên liên kết']
     });
@@ -4594,7 +4625,7 @@ async function lkGenCfg(model, deviceKey) {
   if (lkBusy) return; lkBusy = true;
   try {
     await lkRun({
-      kind: 'gen', title: 'Đang tạo file cấu hình', sub: model, from: '📄', to: '✅', okText: 'Đã tạo file cấu hình', okSub: 'MDM-' + lkSlug(model) + '.mobileconfig',
+      kind: 'gen', title: 'Đang tạo file cấu hình', sub: model, from: lkImg('addfile', '', '📄'), to: lkImg('cfgfile', '', '✅'), okText: 'Đã tạo file cấu hình', okSub: 'MDM-' + lkSlug(model) + '.mobileconfig',
       steps: ['Đọc thông số ' + model, 'Tạo payload dành riêng cho kiểu máy', 'Gán định danh & UUID', 'Đóng gói file .mobileconfig']
     });
     const s = LK();
@@ -4612,13 +4643,49 @@ async function lkInstall(key, model) {
   try {
     const c = LK().cfgs[(key + '|' + model)] || LK().cfgs[model]; if (!c) { toast('Chưa có file cấu hình riêng cho thiết bị ' + model, 'error'); return; }
     await lkRun({
-      kind: 'install', title: 'Đang cài đặt cấu hình', sub: model + ' · ' + c.file, from: '📲', to: '✅', okText: 'Cài đặt cấu hình thành công', okSub: 'Cấu hình đã được áp dụng vào ' + model,
+      kind: 'install', title: 'Đang cài đặt cấu hình', sub: model + ' · ' + c.file, from: lkImg('cfgfile', '', '📲'), to: lkImg('on', '', '✅'), okText: 'Cài đặt cấu hình thành công', okSub: 'Cấu hình đã được áp dụng vào ' + model,
       steps: ['Kiểm tra tương thích ' + model, 'Xác thực chứng chỉ cấu hình', 'Gửi cấu hình tới thiết bị qua USB', 'Cài đặt & áp dụng', 'Xác minh sau cài đặt']
     });
     const s = LK(); s.inst[key + '|' + model] = Date.now(); lkSave(s);
     toast('Cài đặt cấu hình ' + model + ' vào thiết bị thành công', 'success');
   } finally { lkBusy = false; lkRefresh(); }
 }
+
+
+/* ===== ĐỊNH DẠNG CHUẨN (theo mẫu) =====
+   Số máy : MN9X2LL/A                       (5 ký tự + 2 chữ cái vùng + /A)
+   Sê-ri  : C6KSF1H6HG7J                    (đúng 12 ký tự chữ/số)
+   IMEI   : 35 921207 357319 6              (đúng 15 số, hợp lệ Luhn)
+   ICCID  : 89840480009457309626            (đúng 20 số, bắt đầu 89, hợp lệ Luhn)
+   SEID   : 04343703583A800161730434189383626F62BB51CB87844C (đúng 48 ký tự hex, bắt đầu 04) */
+const FMT = {
+  mn: /^[A-Z0-9]{5}[A-Z]{2}\/[A-Z]$/, sn: /^[A-Z0-9]{12}$/, imei: /^\d{15}$/, iccid: /^89\d{18}$/, seid: /^04[0-9A-F]{46}$/
+};
+const fmtLuhn = d => { let t = 0; for (let i = 0; i < d.length; i++) { let n = +d[d.length - 1 - i]; if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } t += n; } return t % 10 === 0; };
+const onlyDigits = v => String(v == null ? '' : v).replace(/\D/g, '');
+const fmtImei = v => { const d = onlyDigits(v).slice(0, 15); return [d.slice(0, 2), d.slice(2, 8), d.slice(8, 14), d.slice(14, 15)].filter(Boolean).join(' '); };
+const fmtSn = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+const fmtIccid = v => onlyDigits(v).slice(0, 20);
+const fmtSeid = v => String(v || '').toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 48);
+const fmtMn = v => { const a = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return a.length <= 7 ? a : a.slice(0, 7) + '/' + a.slice(7, 8).replace(/[^A-Z]/g, ''); };
+const FMT_MSG = {
+  mn: 'Số máy phải đúng định dạng 5 ký tự + 2 chữ cái + /A (ví dụ MN9X2LL/A)',
+  sn: 'Số sê-ri phải gồm đúng 12 ký tự chữ/số (ví dụ C6KSF1H6HG7J)',
+  imei: 'IMEI phải gồm đúng 15 chữ số (ví dụ 35 921207 357319 6)',
+  iccid: 'ICCID phải gồm đúng 20 chữ số, bắt đầu bằng 89 (ví dụ 89840480009457309626)',
+  seid: 'SEID phải gồm đúng 48 ký tự hex 0–9/A–F, bắt đầu bằng 04'
+};
+/* trả về '' nếu hợp lệ, ngược lại thông báo lỗi */
+function fmtCheck(kind, v) {
+  v = String(v || '');
+  if (!FMT[kind].test(v)) return FMT_MSG[kind];
+  if (kind === 'imei' && !lkImeiOk(v)) return 'IMEI không hợp lệ: số kiểm tra (chữ số cuối) phải là ' + lkLuhnCD(v.slice(0, 14));
+  if (kind === 'iccid' && !fmtLuhn(v)) return 'ICCID không hợp lệ: sai số kiểm tra (Luhn)';
+  return '';
+}
+/* tự định dạng khi gõ (áp dụng cho mọi ô, kể cả form Thêm/Sửa thiết bị) */
+const FMT_FIELDS = { f_mn: fmtMn, f_serial: fmtSn, f_imei: fmtImei, f_iccid: fmtIccid, f_seid: fmtSeid };
+document.addEventListener('input', e => { const f = e.target && FMT_FIELDS[e.target.id]; if (!f || e.target.readOnly) return; const n = f(e.target.value); if (n !== e.target.value) e.target.value = n; }, true);
 
 /* ---- xác minh thiết bị mới ---- */
 /* IMEI: 15 chữ số, kiểm tra Luhn (số cuối là Check Digit) */
@@ -4629,7 +4696,7 @@ function lkAnalyze(sn, im) {
   const chip = (c, t) => `<span class="lk-ac ${c}">${t}</span>`; let h = '';
   if (sn) {
     const L = (sn.match(/[A-Z]/g) || []).length, D = (sn.match(/\d/g) || []).length, n = sn.length;
-    const st = n === 10 ? chip('ok', 'Chuẩn hiện đại (10 ký tự)') : (n === 11 || n === 12) ? chip('warn', n + ' ký tự · định dạng cũ/mở rộng') : chip('bad', n + ' ký tự · cần 10–12');
+    const st = n === 12 ? chip('ok', 'Đủ 12 ký tự') : chip(n < 12 ? 'warn' : 'bad', n + '/12 ký tự');
     h += `<div class="lk-an-r"><b>Số sê-ri (S/N)</b>${st}${chip(L && D ? 'ok' : 'warn', L + ' chữ cái + ' + D + ' chữ số')}</div>`;
   }
   if (im) {
@@ -4640,41 +4707,47 @@ function lkAnalyze(sn, im) {
   }
   return h;
 }
-function lkCheck(m, mn, sn, im) {
+function lkCheck(m, mn, sn, im, ic) {
   const s = LK();
   if (!m) return 'Vui lòng chọn tên máy';
   if (!mn) return 'Vui lòng nhập số máy (model number)';
-  if (!/^[A-Z0-9][A-Z0-9\/\-]{3,15}$/.test(mn)) return 'Số máy không hợp lệ (4–16 ký tự chữ/số, ví dụ MYWX3VN/A)';
+  if (fmtCheck('mn', mn)) return fmtCheck('mn', mn);
   if (!sn) return 'Vui lòng nhập số sê-ri';
-  if (!/^[A-Z0-9]{10,12}$/.test(sn)) return 'Số sê-ri gồm 10–12 ký tự chữ/số (iPhone đời mới thường 10 ký tự)';
+  if (fmtCheck('sn', sn)) return fmtCheck('sn', sn);
   if (s.devs.some(d => d.serial === sn) || devices.some(d => d.serial === sn) || (s.cur && s.cur.serial === sn)) return 'Số sê-ri đã tồn tại';
-  if (im) {
-    if (!/^\d{15}$/.test(im)) return 'IMEI phải gồm đúng 15 chữ số, không chứa chữ cái hoặc ký tự đặc biệt';
-    if (!lkImeiOk(im)) return 'IMEI không hợp lệ: số kiểm tra (chữ số cuối) phải là ' + lkLuhnCD(im.slice(0, 14));
-    if (s.devs.some(d => d.imei === im) || devices.some(d => d.imei === im) || (s.cur && s.cur.imei === im)) return 'IMEI đã tồn tại';
-  }
+  if (!im) return 'Vui lòng nhập IMEI';
+  if (fmtCheck('imei', im)) return fmtCheck('imei', im);
+  if (s.devs.some(d => d.imei === im) || devices.some(d => d.imei === im) || (s.cur && s.cur.imei === im)) return 'IMEI đã tồn tại';
+  if (!ic) return 'Vui lòng nhập ICCID';
+  if (fmtCheck('iccid', ic)) return fmtCheck('iccid', ic);
+  if (s.devs.some(d => d.iccid === ic) || devices.some(d => d.iccid === ic) || (s.cur && s.cur.iccid === ic)) return 'ICCID đã tồn tại';
   return '';
 }
 /* main = true: xác minh thiết bị chính (bước 1); false: thiết bị mới (bước 2) */
 async function lkVerify(main) {
   if (lkBusy) return;
-  const m = main ? lkUI.m1 : lkUI.m2, mn = (main ? lkUI.mn1 : lkUI.mn).trim().toUpperCase(), sn = (main ? lkUI.sn1 : lkUI.sn).trim().toUpperCase(), im = (main ? lkUI.im1 : lkUI.im).trim();
+  const m = main ? lkUI.m1 : lkUI.m2, mn = (main ? lkUI.mn1 : lkUI.mn).trim().toUpperCase(), sn = (main ? lkUI.sn1 : lkUI.sn).trim().toUpperCase(), im = onlyDigits(main ? lkUI.im1 : lkUI.im), ic = fmtIccid(main ? lkUI.ic1 : lkUI.ic);
   const vs = $(main ? '#lkVS1' : '#lkVS'), btn = $(main ? '#lkVer1' : '#lkVer'), go = $(main ? '#lkConn' : '#lkNewGo');
-  const bad = msg => { vs.className = 'lk-vs err'; vs.textContent = msg; if (main) { lkUI.vs1Msg = msg; lkUI.vs1Cls = 'err'; } else { lkUI.vsMsg = msg; lkUI.vsCls = 'err'; } };
-  const e = lkCheck(m, mn, sn, im); if (e) return bad(e);
+  const done0 = main ? lkUI.ver1 : lkUI.ver;
+  if (done0 && done0.m === m && done0.mn === mn && done0.sn === sn && done0.im === im && done0.ic === ic) {
+    vs.className = 'lk-vs ok'; vs.textContent = '✔ Thiết bị đã được xác minh, không cần xác minh lại';
+    return toast('Thiết bị đã được xác minh', 'warn');
+  }
+  const bad = msg => { msg = 'Không thể xác minh: ' + msg; vs.className = 'lk-vs err'; vs.textContent = msg; if (main) { lkUI.vs1Msg = msg; lkUI.vs1Cls = 'err'; } else { lkUI.vsMsg = msg; lkUI.vsCls = 'err'; } };
+  const e = lkCheck(m, mn, sn, im, ic); if (e) return bad(e);
   lkBusy = true; btn.disabled = true; btn.classList.remove('done'); go.classList.remove('lit'); go.disabled = true;
   btn.innerHTML = '<i class="lk-spin"></i> Đang xác thực…';
   vs.className = 'lk-vs run';
-  for (const t of ['Kiểm tra định dạng số máy, số sê-ri' + (im ? ' & IMEI' : '') + '…', ...(im ? ['Kiểm tra số kiểm tra IMEI (Luhn)…'] : []), 'Đối chiếu với cơ sở dữ liệu Apple…', 'Xác thực thiết bị…']) { vs.innerHTML = '<i class="lk-spin"></i> ' + esc(t); await sleep(850); if (!lkOpen()) { lkBusy = false; return; } }
+  for (const t of ['Kiểm tra định dạng số máy, số sê-ri & IMEI…', 'Kiểm tra số kiểm tra IMEI & ICCID (Luhn)…', 'Đối chiếu với cơ sở dữ liệu Apple…', 'Xác thực thiết bị…']) { vs.innerHTML = '<i class="lk-spin"></i> ' + esc(t); await sleep(850); if (!lkOpen()) { lkBusy = false; return; } }
   lkBusy = false;
-  if (main) { lkUI.ver1 = { m, mn, sn, im }; lkUI.vs1Msg = 'Xác thực thiết bị thành công'; lkUI.vs1Cls = 'ok'; } else { lkUI.ver = { m, mn, sn, im }; lkUI.vsMsg = 'Xác thực thiết bị thành công'; lkUI.vsCls = 'ok'; }
+  if (main) { lkUI.ver1 = { m, mn, sn, im, ic }; lkUI.vs1Msg = 'Xác thực thiết bị thành công'; lkUI.vs1Cls = 'ok'; } else { lkUI.ver = { m, mn, sn, im, ic }; lkUI.vsMsg = 'Xác thực thiết bị thành công'; lkUI.vsCls = 'ok'; }
   toast('Xác thực thiết bị thành công', 'success'); lkRefresh();
 }
 async function lkNewConnect() {
   const v = lkUI.ver; if (!v || lkBusy) return;
   await lkConnect(v.m, () => {
-    const s = LK(); s.devs.push({ id: 'd' + Date.now().toString(36), model: v.m, modelNumber: v.mn, serial: v.sn, imei: v.im || '', on: true, at: Date.now() }); lkSave(s);
-    lkUI.ver = null; lkUI.mn = ''; lkUI.sn = ''; lkUI.im = ''; lkUI.vsMsg = ''; lkUI.vsCls = '';
+    const s = LK(); s.devs.push({ id: 'd' + Date.now().toString(36), model: v.m, modelNumber: v.mn, serial: v.sn, imei: v.im || '', iccid: v.ic || '', on: true, at: Date.now() }); lkSave(s);
+    lkUI.ver = null; lkUI.mn = ''; lkUI.sn = ''; lkUI.im = ''; lkUI.ic = ''; lkUI.vsMsg = ''; lkUI.vsCls = '';
   });
 }
 
@@ -4685,21 +4758,24 @@ function showLink() {
   if (!names.includes(lkUI.m2)) lkUI.m2 = cur ? cur.model : 'iPhone 15 Pro';
   const conn = []; if (cur) conn.push({ key: 'main', model: cur.model, label: 'Thiết bị chính' }); s.devs.filter(d => d.on).forEach(d => conn.push({ key: d.id, model: d.model, label: d.serial }));
   if (!names.includes(lkUI.cm)) lkUI.cm = conn[0] ? conn[0].model : 'iPhone 15 Pro';
-  const verOk = !!(lkUI.ver && lkUI.ver.m === lkUI.m2 && lkUI.ver.mn === lkUI.mn.trim().toUpperCase() && lkUI.ver.sn === lkUI.sn.trim().toUpperCase() && lkUI.ver.im === lkUI.im.trim());
-  const ver1Ok = !!(lkUI.ver1 && lkUI.ver1.m === lkUI.m1 && lkUI.ver1.mn === lkUI.mn1.trim().toUpperCase() && lkUI.ver1.sn === lkUI.sn1.trim().toUpperCase() && lkUI.ver1.im === lkUI.im1.trim());
+  const verOk = !!(lkUI.ver && lkUI.ver.m === lkUI.m2 && lkUI.ver.mn === lkUI.mn.trim().toUpperCase() && lkUI.ver.sn === lkUI.sn.trim().toUpperCase() && lkUI.ver.im === lkUI.im.trim() && lkUI.ver.ic === lkUI.ic.trim());
+  const ver1Ok = !!(lkUI.ver1 && lkUI.ver1.m === lkUI.m1 && lkUI.ver1.mn === lkUI.mn1.trim().toUpperCase() && lkUI.ver1.sn === lkUI.sn1.trim().toUpperCase() && lkUI.ver1.im === lkUI.im1.trim() && lkUI.ver1.ic === lkUI.ic1.trim());
   const cfgFiles = Object.keys(s.cfgs);
+  const allDevs = (cur ? [{ id: 'main', isMain: true, on: true, model: cur.model, modelNumber: cur.modelNumber, serial: cur.serial, imei: cur.imei, iccid: cur.iccid, at: cur.at }] : []).concat(s.devs);
   modal(`<div id="lkRoot"><div class="lk-head">${lkImg('qr', '', '🔗')}<h4 style="margin:0">Liên kết thiết bị</h4></div>
     <p class="lk-sub">Kết nối iPhone, thêm thiết bị mới và cài đặt file cấu hình theo từng kiểu máy.</p>
 
     <div class="lk-sec" style="border-top:0;margin-top:0;padding-top:0"><span class="lk-num">1</span> Kết nối iPhone</div>
+    <div class="lk-warn" role="note"><b>⚠ Lưu ý khi kết nối iPhone</b><span>Vui lòng dùng cáp kết nối chất lượng tốt, cắm chắc chắn và ổn định. Nếu cáp bị lỏng hoặc mất kết nối trong lúc đang thiết lập, thiết bị có thể bị treo táo (kẹt logo Apple) và hư hỏng. Không rút cáp hay chạm vào cáp cho tới khi hoàn tất.</span><span><b>🔋 Pin:</b> Thiết bị phải có từ 50% pin trở lên hoặc được sạc đầy trước khi thực hiện các thao tác.</span></div>
     <div class="lk-stat ${cur ? 'on' : 'off'}">${cur ? lkImg('on', 'big', '🟢') : lkImg('off', 'big', '🔴')}<div><b>${cur ? 'Đã kết nối thành công' : 'Chưa kết nối'}</b><small>${cur ? esc(cur.model) + (lkIdent(cur.model) ? ' · ' + esc(lkIdent(cur.model)) : '') : 'Nhập số máy, số sê-ri và xác minh để mở nút Kết nối'}</small></div></div>
     <label>Tên máy</label>
     <select id="lkModel" ${cur ? 'disabled' : ''}>${lkOpts(lkUI.m1, s)}</select>
     <div class="lk-row"><input id="lkNew" maxlength="40" placeholder="Thêm tên máy vào danh sách (vd: iPhone 17 Pro Max)" autocomplete="off"><button type="button" class="b-cancel lk-btn" id="lkAddM">＋ Thêm</button></div>
     ${s.custom.length ? `<div class="lk-chips">${s.custom.map(n => `<span class="lk-chip">${esc(n)}<button type="button" data-lkdel="${esc(n)}" aria-label="Xóa ${esc(n)}">✕</button></span>`).join('')}</div>` : ''}
-    <label>Số máy (model number)</label><input id="lkMn1" maxlength="16" placeholder="Ví dụ: MYWX3VN/A" value="${esc(cur ? (cur.modelNumber || '') : lkUI.mn1)}" autocomplete="off" ${cur ? 'disabled' : ''}>
-    <label>Số sê-ri</label><input id="lkSn1" maxlength="12" placeholder="10–12 ký tự chữ/số" value="${esc(cur ? (cur.serial || '') : lkUI.sn1)}" autocomplete="off" ${cur ? 'disabled' : ''}>
-    <label>IMEI <small style="font-weight:600;color:#94a3b8">(15 chữ số, không bắt buộc)</small></label><input id="lkIm1" maxlength="15" inputmode="numeric" placeholder="Ví dụ: 356938035643809" value="${esc(cur ? (cur.imei || '') : lkUI.im1)}" autocomplete="off" ${cur ? 'disabled' : ''}>
+    <label>Số máy (model number)</label><input id="lkMn1" maxlength="9" placeholder="Ví dụ: MN9X2LL/A" value="${esc(cur ? (cur.modelNumber || '') : lkUI.mn1)}" autocomplete="off" ${cur ? 'disabled' : ''}>
+    <label>Số sê-ri</label><input id="lkSn1" maxlength="12" placeholder="12 ký tự, ví dụ: C6KSF1H6HG7J" value="${esc(cur ? (cur.serial || '') : lkUI.sn1)}" autocomplete="off" ${cur ? 'disabled' : ''}>
+    <label>IMEI <small style="font-weight:600;color:#94a3b8">(15 chữ số, bắt buộc)</small></label><input id="lkIm1" maxlength="18" inputmode="numeric" placeholder="Ví dụ: 35 921207 357319 6" value="${esc(fmtImei(cur ? (cur.imei || '') : lkUI.im1))}" autocomplete="off" ${cur ? 'disabled' : ''}>
+    <label>ICCID <small style="font-weight:600;color:#94a3b8">(20 chữ số, bắt đầu 89, bắt buộc)</small></label><input id="lkIc1" maxlength="20" inputmode="numeric" placeholder="Ví dụ: 89840480009457309626" value="${esc(fmtIccid(cur ? (cur.iccid || '') : lkUI.ic1))}" autocomplete="off" ${cur ? 'disabled' : ''}>
     <div class="lk-an" id="lkAn1">${lkAnalyze(cur ? cur.serial : lkUI.sn1, cur ? cur.imei : lkUI.im1)}</div>
     ${cur ? '' : `<div class="lk-vs ${ver1Ok ? 'ok' : lkUI.vs1Cls}" id="lkVS1">${ver1Ok ? '✔ ' : ''}${esc(ver1Ok ? 'Xác thực thiết bị thành công' : lkUI.vs1Msg)}</div><div class="lk-acts" style="margin:0 0 10px"><button type="button" class="lk-ver ${ver1Ok ? 'done' : ''}" id="lkVer1">${ver1Ok ? '✔ Đã xác minh' : 'Xác minh'}</button></div>`}
     <div class="lk-acts"><button type="button" class="lk-go" id="lkConn" ${cur || !ver1Ok ? 'disabled' : ''} title="${cur || ver1Ok ? '' : 'Nhập số máy, số sê-ri và xác minh trước khi kết nối'}">${lkImg('on', '', '🔌').replace('class="ic ', 'style="width:22px;height:22px" class="ic ')} Kết nối</button><button type="button" class="lk-stop" id="lkDisc" ${cur ? '' : 'disabled'}>${lkImg('off', '', '⛔').replace('class="ic ', 'style="width:22px;height:22px" class="ic ')} Hủy kết nối</button></div>
@@ -4707,36 +4783,40 @@ function showLink() {
     <div class="lk-sec"><span class="lk-num">2</span> Thêm thiết bị mới <small>${anyOn ? 'Đã mở – nhập thông tin để xác minh' : 'Cần kết nối thiết bị ở bước 1 trước'}</small></div>
     <div class="lk-lock ${anyOn ? '' : 'is-locked'}"><div class="lk-lockmsg"><span>🔒 Kết nối một thiết bị thành công để mở phần này</span></div><div class="lk-in">
       <label>Tên máy</label><select id="lkM2" ${anyOn ? '' : 'disabled'}>${lkOpts(lkUI.m2, s)}</select>
-      <label>Số máy (model number)</label><input id="lkMn" maxlength="16" placeholder="Ví dụ: MYWX3VN/A" value="${esc(lkUI.mn)}" autocomplete="off" ${anyOn ? '' : 'disabled'}>
-      <label>Số sê-ri</label><input id="lkSn" maxlength="12" placeholder="10–12 ký tự chữ/số" value="${esc(lkUI.sn)}" autocomplete="off" ${anyOn ? '' : 'disabled'}>
-      <label>IMEI <small style="font-weight:600;color:#94a3b8">(15 chữ số, không bắt buộc)</small></label><input id="lkIm" maxlength="15" inputmode="numeric" placeholder="Ví dụ: 356938035643809" value="${esc(lkUI.im)}" autocomplete="off" ${anyOn ? '' : 'disabled'}>
+      <label>Số máy (model number)</label><input id="lkMn" maxlength="9" placeholder="Ví dụ: MN9X2LL/A" value="${esc(lkUI.mn)}" autocomplete="off" ${anyOn ? '' : 'disabled'}>
+      <label>Số sê-ri</label><input id="lkSn" maxlength="12" placeholder="12 ký tự, ví dụ: C6KSF1H6HG7J" value="${esc(lkUI.sn)}" autocomplete="off" ${anyOn ? '' : 'disabled'}>
+      <label>IMEI <small style="font-weight:600;color:#94a3b8">(15 chữ số, bắt buộc)</small></label><input id="lkIm" maxlength="18" inputmode="numeric" placeholder="Ví dụ: 35 921207 357319 6" value="${esc(fmtImei(lkUI.im))}" autocomplete="off" ${anyOn ? '' : 'disabled'}>
+      <label>ICCID <small style="font-weight:600;color:#94a3b8">(20 chữ số, bắt đầu 89, bắt buộc)</small></label><input id="lkIc" maxlength="20" inputmode="numeric" placeholder="Ví dụ: 89840480009457309626" value="${esc(fmtIccid(lkUI.ic))}" autocomplete="off" ${anyOn ? '' : 'disabled'}>
       <div class="lk-an" id="lkAn">${lkAnalyze(lkUI.sn, lkUI.im)}</div>
       <div class="lk-vs ${verOk ? 'ok' : lkUI.vsCls}" id="lkVS">${verOk ? '✔ ' : ''}${esc(verOk ? 'Xác thực thiết bị thành công' : lkUI.vsMsg)}</div>
       <div class="lk-acts"><button type="button" class="lk-ver ${verOk ? 'done' : ''}" id="lkVer" ${anyOn ? '' : 'disabled'}>${verOk ? '✔ Đã xác minh' : 'Xác minh'}</button><button type="button" class="lk-newgo ${verOk ? 'lit' : ''}" id="lkNewGo" ${verOk ? '' : 'disabled'}>${lkImg('on', '', '🔌').replace('class="ic ', 'style="width:22px;height:22px" class="ic ')} Kết nối thiết bị mới</button></div>
     </div></div>
 
-    <div class="lk-sec"><span class="lk-num">3</span> Thiết bị đã liên kết <small>${s.devs.length} thiết bị</small></div>
-    ${s.devs.length ? s.devs.map(d => `<div class="lk-dev">${d.on ? lkImg('on', '', '🟢') : lkImg('off', '', '🔴')}<div class="t"><b>${esc(d.model)}</b><small>Số máy: ${esc(d.modelNumber)} · Sê-ri: ${esc(d.serial)}${d.imei ? ' · IMEI: ' + esc(d.imei) : ''}</small><span class="${d.on ? 'st-on' : 'st-off'}">${d.on ? '● Đã kết nối' : '● Đã ngắt kết nối'}</span></div><div class="rt">${d.on ? `<button type="button" class="lk-mini stop" data-lkd="${d.id}">Hủy kết nối</button>` : `<button type="button" class="lk-mini go" data-lkc="${d.id}">Kết nối</button><button type="button" class="lk-mini ghost" data-lkrm="${d.id}">Xóa</button>`}</div></div>`).join('') : '<div class="lk-empty">Chưa có thiết bị nào được thêm</div>'}
+    <div class="lk-sec"><span class="lk-num">3</span> Thiết bị đã liên kết <small>${allDevs.length} thiết bị · ${allDevs.filter(x => x.on).length} đang kết nối${allDevs.some(x => !x.on) ? ' · ' + allDevs.filter(x => !x.on).length + ' đã ngắt' : ''}</small></div>
+    ${allDevs.length ? allDevs.map((d, i) => `<div class="lk-dev lk-full"><div class="lk-dh">${d.on ? lkImg('on', '', '🟢') : lkImg('off', '', '🔴')}<div class="t"><b>${i + 1}. ${esc(d.model)}</b><span class="${d.on ? 'st-on' : 'st-off'}">${d.on ? '● Đã kết nối' : '● Đã ngắt kết nối'}</span>${d.isMain ? ' <span class="lk-cfgbadge inst">Thiết bị chính</span>' : ''}</div><div class="rt">${d.isMain ? '<button type="button" class="lk-mini stop" data-lkmain="1">Hủy kết nối</button>' : d.on ? `<button type="button" class="lk-mini stop" data-lkd="${d.id}">Hủy kết nối</button>` : `<button type="button" class="lk-mini go" data-lkc="${d.id}">Kết nối</button><button type="button" class="lk-mini ghost" data-lkrm="${d.id}">Xóa</button>`}</div></div>
+      <dl class="lk-kv"><dt>Tên máy</dt><dd>${esc(d.model)}${lkIdent(d.model) ? ' · ' + esc(lkIdent(d.model)) : ''}</dd><dt>Số máy</dt><dd>${esc(d.modelNumber || '—')}</dd><dt>Số sê-ri</dt><dd>${esc(d.serial || '—')}</dd><dt>IMEI</dt><dd>${d.imei ? esc(fmtImei(d.imei)) : '—'}</dd><dt>ICCID</dt><dd>${esc(d.iccid || '—')}</dd><dt>Liên kết lúc</dt><dd>${d.at ? esc(fmtTime(d.at)) : '—'}</dd></dl></div>`).join('') : '<div class="lk-empty">Chưa có thiết bị nào được liên kết</div>'}
 
     <div class="lk-sec"><span class="lk-num">4</span> File cấu hình iPhone <small>Mỗi kiểu máy có một file riêng</small></div>
     <label>Tạo file cấu hình cho kiểu máy</label>
     <div class="lk-row"><select id="lkCM" style="margin-bottom:0">${lkOpts(lkUI.cm, s)}</select><button type="button" class="b-ok lk-btn" id="lkGen">Tạo file</button></div>
-    ${cfgFiles.length ? `<div class="lk-chips" style="margin-top:8px">${cfgFiles.map(m => `<span class="lk-chip" title="${esc(s.cfgs[m].file)}">📄 ${esc(m)}<button type="button" data-lkdl="${esc(m)}" title="Tải xuống" aria-label="Tải xuống ${esc(m)}">⬇</button></span>`).join('')}</div>` : ''}
+    ${cfgFiles.length ? `<div class="lk-chips" style="margin-top:8px">${cfgFiles.map(m => `<span class="lk-chip" title="${esc(s.cfgs[m].file)}">${lkImg('cfgfile', 'cfgic', '📄')} ${esc(m.split('|').pop())}<button type="button" data-lkdl="${esc(m)}" title="Tải xuống" aria-label="Tải xuống ${esc(m)}">${lkImg('dl', 'dlic', '⬇')}</button></span>`).join('')}</div>` : ''}
     <label style="margin-top:6px">Nhận diện tự động theo thiết bị đang kết nối</label>
-    ${conn.length ? conn.map(c => { const cf = s.cfgs[c.key + '|' + c.model], ins = s.inst[c.key + '|' + c.model]; return `<div class="lk-dev">${lkImg('on', '', '🟢')}<div class="t"><b>${esc(c.model)}</b><small>${esc(c.label)}</small>${cf ? `<span class="lk-cfgbadge ok">✔ Đã nhận diện: ${esc(cf.file)}</span>${ins ? ` <span class="lk-cfgbadge inst">Đã cài đặt</span>` : ''}` : `<span class="lk-cfgbadge no">Chưa có file cấu hình cho ${esc(c.model)}</span>`}</div><div class="rt">${cf ? `<button type="button" class="lk-mini cfg" data-lki="${esc(c.key)}" data-m="${esc(c.model)}">${ins ? 'Cài đặt lại' : 'Cài đặt cấu hình vào thiết bị'}</button>` : `<button type="button" class="lk-mini cfg" data-lkg="${esc(c.model)}" data-lkg-key="${esc(c.key)}">Tạo file riêng cho máy này</button>`}</div></div>`; }).join('') : '<div class="lk-empty">Kết nối thiết bị để hệ thống tự nhận diện file cấu hình theo tên máy</div>'}
+    ${conn.length ? conn.map(c => { const cf = s.cfgs[c.key + '|' + c.model], ins = s.inst[c.key + '|' + c.model]; return `<div class="lk-dev">${cf ? lkImg('cfgfile', '', '📄') : lkImg('on', '', '🟢')}<div class="t"><b>${esc(c.model)}</b><small>${esc(c.label)}</small>${cf ? `<span class="lk-cfgbadge ok">✔ Đã nhận diện: ${esc(cf.file)}</span>${ins ? ` <span class="lk-cfgbadge inst">Đã cài đặt</span>` : ''}` : `<span class="lk-cfgbadge no">Chưa có file cấu hình cho ${esc(c.model)}</span>`}</div><div class="rt">${cf ? `<button type="button" class="lk-mini cfg" data-lki="${esc(c.key)}" data-m="${esc(c.model)}">${ins ? 'Cài đặt lại' : 'Cài đặt cấu hình vào thiết bị'}</button>` : `<button type="button" class="lk-mini cfg" data-lkg="${esc(c.model)}" data-lkg-key="${esc(c.key)}">Tạo file riêng cho máy này</button>`}</div></div>`; }).join('') : '<div class="lk-empty">Kết nối thiết bị để hệ thống tự nhận diện file cấu hình theo tên máy</div>'}
     ${btns('Đóng')}</div>`, true);
   $('#mc').onclick = close;
   const q = sel => $(sel, $('#modal'));
   q('#lkModel').onchange = e => { lkUI.m1 = e.target.value; lkUI.ver1 = null; lkUI.vs1Msg = ''; lkUI.vs1Cls = ''; lkRefresh(); };
   const inv1 = () => { lkUI.ver1 = null; lkUI.vs1Msg = ''; lkUI.vs1Cls = ''; const g = $('#lkConn'), v = $('#lkVer1'), t = $('#lkVS1'); if (g) g.disabled = true; if (v) { v.classList.remove('done'); v.textContent = 'Xác minh'; } if (t) { t.className = 'lk-vs'; t.textContent = ''; } };
   if (q('#lkMn1')) {
-    q('#lkMn1').oninput = e => { e.target.value = e.target.value.toUpperCase(); lkUI.mn1 = e.target.value; inv1(); };
-    q('#lkSn1').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); lkUI.sn1 = e.target.value; inv1(); $('#lkAn1').innerHTML = lkAnalyze(lkUI.sn1, lkUI.im1); };
-    q('#lkIm1').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); lkUI.im1 = e.target.value; inv1(); $('#lkAn1').innerHTML = lkAnalyze(lkUI.sn1, lkUI.im1); };
+    q('#lkMn1').oninput = e => { e.target.value = fmtMn(e.target.value); lkUI.mn1 = e.target.value; inv1(); };
+    q('#lkSn1').oninput = e => { e.target.value = fmtSn(e.target.value); lkUI.sn1 = e.target.value; inv1(); $('#lkAn1').innerHTML = lkAnalyze(lkUI.sn1, lkUI.im1); };
+    q('#lkIc1').oninput = e => { lkUI.ic1 = fmtIccid(e.target.value); e.target.value = lkUI.ic1; inv1(); };
+    q('#lkIm1').oninput = e => { lkUI.im1 = onlyDigits(e.target.value); e.target.value = fmtImei(lkUI.im1); inv1(); $('#lkAn1').innerHTML = lkAnalyze(lkUI.sn1, lkUI.im1); };
   }
   if (q('#lkVer1')) q('#lkVer1').onclick = () => lkVerify(true);
-  q('#lkConn').onclick = () => { const v = lkUI.ver1; if (!v || lkBusy) return toast('Cần nhập số máy, số sê-ri và xác minh hoàn tất trước khi kết nối', 'error'); lkConnect(v.m, () => { const t = LK(); t.cur = { model: v.m, modelNumber: v.mn, serial: v.sn, imei: v.im || '', at: Date.now() }; lkSave(t); lkUI.cm = v.m; lkUI.ver1 = null; lkUI.mn1 = ''; lkUI.sn1 = ''; lkUI.im1 = ''; lkUI.vs1Msg = ''; lkUI.vs1Cls = ''; }); };
-  q('#lkDisc').onclick = () => { const t = LK(); if (t.cur) lkDisconnect(t.cur.model, () => { const u = LK(); u.cur = null; Object.keys(u.inst).forEach(k => { if (k.startsWith('main|')) delete u.inst[k]; }); lkSave(u); }); };
+  q('#lkConn').onclick = () => { const v = lkUI.ver1; if (!v || lkBusy) return toast('Cần nhập số máy, số sê-ri và xác minh hoàn tất trước khi kết nối', 'error'); lkConnect(v.m, () => { const t = LK(); t.cur = { model: v.m, modelNumber: v.mn, serial: v.sn, imei: v.im || '', iccid: v.ic || '', at: Date.now() }; lkSave(t); lkUI.cm = v.m; lkUI.ver1 = null; lkUI.mn1 = ''; lkUI.sn1 = ''; lkUI.im1 = ''; lkUI.ic1 = ''; lkUI.vs1Msg = ''; lkUI.vs1Cls = ''; }); };
+  $('#modal').querySelectorAll('[data-lkmain]').forEach(b => b.onclick = () => q('#lkDisc').click());
+  q('#lkDisc').onclick = () => { const t = LK(); if (t.cur) lkDisconnect(t.cur.model, () => { const u = LK(); if (u.cur) { /* giữ lại thông tin máy để kết nối lại không phải nhập lại */ const id = 'd' + Date.now().toString(36), c = u.cur; u.devs.push({ id, model: c.model, modelNumber: c.modelNumber, serial: c.serial, imei: c.imei || '', iccid: c.iccid || '', on: false, wasMain: true, at: Date.now() }); Object.keys(u.cfgs).forEach(k => { if (k.startsWith('main|')) { u.cfgs[id + k.slice(4)] = u.cfgs[k]; delete u.cfgs[k]; } }); } u.cur = null; Object.keys(u.inst).forEach(k => { if (k.startsWith('main|')) delete u.inst[k]; }); lkSave(u); }); };
   const addM = () => {
     const inp = q('#lkNew'), v = inp.value.trim().replace(/\s+/g, ' ');
     if (!v) return toast('Vui lòng nhập tên máy cần thêm', 'error');
@@ -4748,12 +4828,13 @@ function showLink() {
   $('#modal').querySelectorAll('[data-lkdel]').forEach(b => b.onclick = () => { const t = LK(); t.custom = t.custom.filter(n => n !== b.dataset.lkdel); lkSave(t); toast('Đã xóa tên máy ' + b.dataset.lkdel, 'warn'); lkRefresh(); });
   const inv = () => { lkUI.ver = null; lkUI.vsMsg = ''; lkUI.vsCls = ''; const nb = $('#lkNewGo'), vb = $('#lkVer'), vs = $('#lkVS'); if (nb) { nb.classList.remove('lit'); nb.disabled = true; } if (vb) { vb.classList.remove('done'); vb.textContent = 'Xác minh'; } if (vs) { vs.className = 'lk-vs'; vs.textContent = ''; } };
   q('#lkM2').onchange = e => { lkUI.m2 = e.target.value; inv(); };
-  q('#lkMn').oninput = e => { e.target.value = e.target.value.toUpperCase(); lkUI.mn = e.target.value; inv(); };
-  q('#lkSn').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); lkUI.sn = e.target.value; inv(); $('#lkAn').innerHTML = lkAnalyze(lkUI.sn, lkUI.im); };
-  q('#lkIm').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); lkUI.im = e.target.value; inv(); $('#lkAn').innerHTML = lkAnalyze(lkUI.sn, lkUI.im); };
+  q('#lkMn').oninput = e => { e.target.value = fmtMn(e.target.value); lkUI.mn = e.target.value; inv(); };
+  q('#lkSn').oninput = e => { e.target.value = fmtSn(e.target.value); lkUI.sn = e.target.value; inv(); $('#lkAn').innerHTML = lkAnalyze(lkUI.sn, lkUI.im); };
+  q('#lkIc').oninput = e => { lkUI.ic = fmtIccid(e.target.value); e.target.value = lkUI.ic; inv(); };
+  q('#lkIm').oninput = e => { lkUI.im = onlyDigits(e.target.value); e.target.value = fmtImei(lkUI.im); inv(); $('#lkAn').innerHTML = lkAnalyze(lkUI.sn, lkUI.im); };
   q('#lkVer').onclick = () => lkVerify(false); q('#lkNewGo').onclick = lkNewConnect;
   $('#modal').querySelectorAll('[data-lkd]').forEach(b => b.onclick = () => { const t = LK(), d = t.devs.find(x => x.id === b.dataset.lkd); if (d) lkDisconnect(d.model, () => { const u = LK(), x = u.devs.find(z => z.id === d.id); if (x) { x.on = false; Object.keys(u.inst).forEach(k => { if (k.startsWith(d.id + '|')) delete u.inst[k]; }); lkSave(u); } }); });
-  $('#modal').querySelectorAll('[data-lkc]').forEach(b => b.onclick = () => { const t = LK(), d = t.devs.find(x => x.id === b.dataset.lkc); if (d) lkConnect(d.model, () => { const u = LK(), x = u.devs.find(z => z.id === d.id); if (x) { x.on = true; lkSave(u); } }); });
+  $('#modal').querySelectorAll('[data-lkc]').forEach(b => b.onclick = () => { const t = LK(), d = t.devs.find(x => x.id === b.dataset.lkc); if (d) lkConnect(d.model, () => { const u = LK(), x = u.devs.find(z => z.id === d.id); if (!x) return; if (x.wasMain && !u.cur) { u.cur = { model: x.model, modelNumber: x.modelNumber, serial: x.serial, imei: x.imei || '', iccid: x.iccid || '', at: Date.now() }; Object.keys(u.cfgs).forEach(k => { if (k.startsWith(x.id + '|')) { u.cfgs['main' + k.slice(x.id.length)] = u.cfgs[k]; delete u.cfgs[k]; } }); u.devs = u.devs.filter(z => z.id !== x.id); } else x.on = true; lkSave(u); }); });
   $('#modal').querySelectorAll('[data-lkrm]').forEach(b => b.onclick = () => { const t = LK(); t.devs = t.devs.filter(x => x.id !== b.dataset.lkrm); lkSave(t); toast('Đã xóa thiết bị khỏi danh sách liên kết', 'warn'); lkRefresh(); });
   q('#lkCM').onchange = e => { lkUI.cm = e.target.value; };
   q('#lkGen').onclick = () => { const m = $('#lkCM').value, d = conn.find(x => x.model === m); if (!d) return toast('Hãy kết nối đúng thiết bị trước khi tạo file riêng', 'warn'); lkGenCfg(m, d.key); };
@@ -4794,6 +4875,7 @@ meter();
 .menubtn img.menuic{width:26px;height:26px;margin:0;vertical-align:0}
 #curIcon{position:fixed;left:0;top:0;width:30px;height:30px;z-index:2147483647;pointer-events:none;user-select:none;-webkit-user-drag:none;opacity:0;transform:translate3d(-100px,-100px,0);transition:opacity .15s;will-change:transform;filter:drop-shadow(0 2px 3px rgba(15,23,42,.35))}
 #curIcon.show{opacity:1}
+@media(hover:none),(pointer:coarse){#curIcon{display:none!important}}
 #curIcon.press{width:26px;height:26px}
 #curIcon.touch{width:40px;height:40px;transition:opacity .5s .35s}
 @media(hover:hover) and (pointer:fine){html.cur-on,html.cur-on *:not(input):not(textarea):not(select):not([contenteditable]){cursor:none!important}}
@@ -4808,6 +4890,7 @@ meter();
     el.onerror=function(){el.remove()};
     document.body.appendChild(el);
     var fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+    if(!fine){el.remove();return}
     var root=document.documentElement,raf=0,x=-100,y=-100,hideT;
     // đầu mũi con trỏ nằm ở góc trên-trái ảnh
     function put(){raf=0;el.style.transform='translate3d('+(x-4)+'px,'+(y-2)+'px,0)'}
@@ -4821,17 +4904,12 @@ meter();
     },{passive:true});
     addEventListener('pointerdown',function(e){
       move(e);
-      if(e.pointerType==='touch'){
-        el.classList.add('show','touch');
-      }else el.classList.add('press');
+      if(e.pointerType==='touch')return;
+      el.classList.add('press');
     },{passive:true});
     addEventListener('pointerup',function(){el.classList.remove('press')},{passive:true});
-    addEventListener('pointermove',function(e){
-      if(e.pointerType==='touch'){move(e);el.classList.add('show','touch')}
-    },{passive:true});
     /* điện thoại: con trỏ luôn hiển thị, theo ngón tay kể cả khi đang lướt (touchmove vẫn chạy khi trình duyệt cuộn) */
     function tmove(e){var t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0]);if(!t)return;x=t.clientX;y=t.clientY;el.classList.add('show','touch');if(!raf)raf=requestAnimationFrame(put)}
-    addEventListener('touchstart',tmove,{passive:true});addEventListener('touchmove',tmove,{passive:true});addEventListener('touchend',tmove,{passive:true});
     document.addEventListener('mouseleave',function(){if(fine)el.classList.remove('show')});
   }catch(e){}
 })();
@@ -5181,6 +5259,12 @@ input:not([type=checkbox]):not([type=radio]){caret-color:#f5a623}
 html[data-theme=dark] #authScreen .ownerbox .ob-n,html[data-theme=dark] #authScreen .ownerbox .ob-n *{color:#4ade80!important}
 /* ===== Icon tick bảo trì và icon kết quả tra cứu đơn hàng ===== */
 .mt-check-ico{width:20px;height:20px;object-fit:contain;flex:0 0 20px;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(22,163,74,.2))}
+/* Tiêu đề nhóm chức năng trong cửa sổ bảo trì */
+.mt-group-title{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;color:#334155;margin:12px 0 4px;min-height:36px}
+.mt-group-icon{width:36px;height:36px;object-fit:contain;flex:0 0 36px}
+.mt-group-icon.risk{width:34px;height:34px;flex-basis:34px}
+html[data-theme="dark"] .mt-group-title{color:#fff!important}
+
 #authScreen .lookup .lk-result-ico{width:38px;height:38px;flex:0 0 38px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(15,23,42,.14))}
 #authScreen .lookup .lk-card.no .lk-result-ico{width:38px;height:38px;flex-basis:38px}
 #authScreen .lookup .lk-card.no .lk-h{color:#b91c1c}
@@ -5322,6 +5406,10 @@ img{image-rendering:auto}
 .srvbox img.ic.ic-srv-b{width:40px!important;height:40px!important;margin:0!important;vertical-align:middle;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 .mtban img.ic{width:30px;height:30px;vertical-align:middle;margin-right:6px}
 @media (max-width:520px){.srvbox{justify-content:center!important;text-align:center}.srvbox .wal-go{width:100%!important}}
+/* nền tối: ô trạng thái nền tối, chữ trắng */
+html[data-theme=dark] .srvbox.on{background:rgba(22,163,74,.16)!important;border-color:rgba(74,222,128,.5)!important}
+html[data-theme=dark] .srvbox.off{background:rgba(220,38,38,.18)!important;border-color:rgba(248,113,113,.55)!important}
+html[data-theme=dark] .srvbox .srvst,html[data-theme=dark] .srvbox .srvst b,html[data-theme=dark] .srvbox.on .srvst b,html[data-theme=dark] .srvbox.off .srvst b{color:#fff!important}
 
 /* ===== Nút X đóng: nhỏ gọn, nằm gọn trong góc, không đè nội dung (toàn hệ thống) ===== */
 .modal .xclose{width:26px!important;height:26px!important;min-width:26px!important;top:-15px!important;margin:-9px -4px -26px 12px!important;box-shadow:0 2px 6px rgba(220,38,38,.4)!important}
@@ -5389,6 +5477,7 @@ html[data-theme=dark] .mtban.mnt b{color:#fde68a}
 .lk-ver.done{background:linear-gradient(180deg,#22c55e,#15803d)!important}
 .lk-dev{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}
 .lk-dev img.ic{width:34px;height:34px;flex:none;object-fit:contain}
+.lk-chip img.cfgic{width:20px;height:20px;object-fit:contain;vertical-align:-5px}
 .lk-dev .t{flex:1;min-width:0;font-size:13px}
 .lk-dev .t b{display:block;font-size:14px}
 .lk-dev .t small{color:#64748b;display:block;overflow-wrap:anywhere}
@@ -5402,6 +5491,15 @@ html[data-theme=dark] .mtban.mnt b{color:#fde68a}
 .lk-cfgbadge.no{background:#fffbeb;color:#b45309;border:1px solid #fcd34d}
 .lk-cfgbadge.inst{background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd}
 .lk-dev .rt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.lk-warn{display:flex;flex-direction:column;gap:3px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:12.5px;line-height:1.45}
+.lk-warn b{font-size:13px;color:#b45309}
+.lk-warn.sm{display:block;margin:10px 0 0;text-align:left;font-weight:700;font-size:12px}
+html[data-theme=dark] .lk-warn{background:rgba(245,158,11,.14);border-color:rgba(252,211,77,.4);color:#fde68a}
+html[data-theme=dark] .lk-warn b{color:#fcd34d}
+.lk-dev.lk-full{display:block}.lk-dev.lk-full .lk-dh{display:flex;align-items:center;gap:10px}
+.lk-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px}
+.lk-kv dt{color:#64748b;font-weight:700}.lk-kv dd{margin:0;font-weight:600;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+html[data-theme=dark] .lk-kv dt{color:#94a3b8}
 @media(max-width:520px){.lk-dev{flex-wrap:wrap}.lk-dev .rt{width:100%;justify-content:stretch}.lk-dev .rt .lk-mini{flex:1}}
 
 /* ----- lớp phủ tiến trình ----- */
@@ -5439,6 +5537,14 @@ html[data-theme=dark] .mtban.mnt b{color:#fde68a}
 .lk-steps li.done i{background:var(--c);border-color:var(--c)}
 .lk-steps li.done i::before{content:"✓"}
 @keyframes lkspin{to{transform:rotate(360deg)}}
+.lk-chip button img.dlic{width:20px;height:20px;object-fit:contain;display:block}
+/* vòng tròn xanh luôn xoay, kể cả khi Windows/trình duyệt bật "giảm chuyển động" (luật reduce-motion toàn cục đang tắt nó) */
+@media(prefers-reduced-motion:reduce){
+  .lk-ov:not(.done) .lk-ic .ring{animation:lkspin 1s linear infinite!important}
+  .lk-ov:not(.done) .lk-ic .ring2{animation:lkping 1.6s ease-out infinite!important}
+  .lk-ov .lk-steps li.cur i,.lk-spin{animation:lkspin .8s linear infinite!important}
+  .lk-ov.done .lk-ic .ring2{animation:lkburst .8s ease-out 1!important}
+}
 @keyframes lkshine{to{transform:translateX(100%)}}
 @keyframes lkping{0%{transform:scale(.85);opacity:.6}100%{transform:scale(1.25);opacity:0}}
 @keyframes lkburst{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.6);opacity:0}}
