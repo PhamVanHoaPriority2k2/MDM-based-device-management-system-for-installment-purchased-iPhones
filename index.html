@@ -4639,8 +4639,35 @@ function lkConfigXml(model, o) {
 </plist>
 `;
 }
-function lkDownload(model) {
+/* Tải file cấu hình về máy: phải nhập đúng mật khẩu 6 số */
+function lkAskDownloadPin(want, file) {
+  return new Promise(res => {
+    modal(`<h4>🔐 Nhập mật khẩu để tải file</h4>
+      <p>File <b>${esc(file)}</b> được bảo vệ. Nhập mật khẩu 6 số do Admin đặt để tải về máy.</p>
+      <input id="lkdPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••" style="letter-spacing:6px;font-weight:800;text-align:center">
+      <div id="lkdErr" style="color:#dc2626;font-weight:700;margin-top:6px;min-height:18px"></div>
+      ${btns('Hủy', 'Tải về')}`);
+    const M = $('#modal'), g = id => document.getElementById(id); let tries = 0, done = false;
+    const fin = ok => { if (done) return; done = true; clearInterval(iv); M.removeEventListener('click', onClick, true); M.removeEventListener('input', onInput, true); showLink(); res(ok); };
+    const onInput = e => { if (e.target && e.target.id === 'lkdPin') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); g('lkdErr').textContent = ''; } };
+    const onClick = e => {
+      const t = e.target && e.target.closest ? e.target.closest('#mo,#mc') : null; if (!t || !g('lkdPin')) return;
+      e.preventDefault(); e.stopPropagation();
+      if (t.id === 'mc') return fin(false);
+      const v = g('lkdPin').value.trim();
+      if (!/^\d{6}$/.test(v)) { g('lkdErr').textContent = 'Vui lòng nhập đủ 6 chữ số'; return g('lkdPin').focus(); }
+      if (v !== want) { tries++; if (tries >= 5) { toast('Nhập sai quá 5 lần, đã hủy tải file', 'error'); return fin(false); } g('lkdErr').textContent = 'Sai mật khẩu (' + tries + '/5)'; g('lkdPin').value = ''; return g('lkdPin').focus(); }
+      fin(true);
+    };
+    M.addEventListener('click', onClick, true); M.addEventListener('input', onInput, true);
+    const iv = setInterval(() => { if (!g('lkdPin')) fin(false); }, 300);
+    setTimeout(() => { const i = g('lkdPin'); if (i) i.focus(); }, 50);
+  });
+}
+async function lkDownload(model) {
   const c = LK().cfgs[model]; if (!c) return;
+  const want = /^\d{6}$/.test(c.pin || '') ? c.pin : (/^\d{6}$/.test(getCfgPin()) ? getCfgPin() : '');
+  if (want && !(await lkAskDownloadPin(want, c.file))) return;
   const b = new Blob([c.xml], { type: 'application/x-apple-aspen-config' }), a = document.createElement('a');
   a.href = URL.createObjectURL(b); a.download = c.file; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 600);
@@ -4745,7 +4772,7 @@ async function lkGenCfg(model, deviceKey) {
     const dev = deviceKey === 'main' ? s.cur : s.devs.find(d => d.id === deviceKey);
     const cfgKey = deviceKey ? deviceKey + '|' + model : model;
     const suffix = dev && dev.serial ? '-' + lkSlug(dev.serial) : '';
-    s.cfgs[cfgKey] = { file: 'MDM-' + lkSlug(model) + suffix + '.mobileconfig', at: Date.now(), xml: lkConfigXml(model, prot), enc: prot ? !!(prot.on && /^\d{6}$/.test(prot.pin)) : getCfgSup() && /^\d{6}$/.test(getCfgPin()) };
+    s.cfgs[cfgKey] = { file: 'MDM-' + lkSlug(model) + suffix + '.mobileconfig', at: Date.now(), xml: lkConfigXml(model, prot), pin: prot ? prot.pin : getCfgPin(), enc: prot ? !!(prot.on && /^\d{6}$/.test(prot.pin)) : getCfgSup() && /^\d{6}$/.test(getCfgPin()) };
     if (deviceKey) delete s.inst[cfgKey];
     else Object.keys(s.inst).forEach(k => { if (k.split('|')[1] === model) delete s.inst[k]; });
     lkSave(s); toast('Đã tạo file cấu hình cho ' + model, 'success');
