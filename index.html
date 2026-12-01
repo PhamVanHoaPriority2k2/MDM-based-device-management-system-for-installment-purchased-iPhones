@@ -4594,9 +4594,13 @@ function lkUuid() { return (window.crypto && crypto.randomUUID ? crypto.randomUU
 const CFG_PIN_KEY = 'mdm-cfg-pin';
 const getCfgPin = () => { try { return localStorage.getItem(CFG_PIN_KEY) || ''; } catch (e) { return ''; } };
 const setCfgPin = v => { try { localStorage.setItem(CFG_PIN_KEY, v); } catch (e) {} };
+/* Khóa gỡ bằng mật khẩu chỉ cài được trên iPhone đã được giám sát (Supervised); iPhone thường sẽ báo "chỉ cài được trên thiết bị được giám sát" */
+const CFG_SUP_KEY = 'mdm-cfg-sup';
+const getCfgSup = () => { try { return localStorage.getItem(CFG_SUP_KEY) === '1'; } catch (e) { return false; } };
+const setCfgSup = v => { try { localStorage.setItem(CFG_SUP_KEY, v ? '1' : '0'); } catch (e) {} };
 const LK_INFO = ['📞 : 0869 719 516 (Zalo)', 'Email : phamvanhoaprogrammer@gmail.com', 'Thiết bị đã được đăng ký bởi MDM MANAGER ✅', 'PHẦN MỀM ĐƯỢC QUẢN LÝ BỞI PHẠM VĂN HÒA PROGRAMMER'].join('\n');
-function lkConfigXml(model) {
-  const slug = lkSlug(model), id = lkIdent(model), pin = getCfgPin(), okPin = /^\d{6}$/.test(pin), url = /^https?:/.test(location.href) ? location.origin + '/' : 'https://example.com/';
+function lkConfigXml(model, o) {
+  const slug = lkSlug(model), id = lkIdent(model), pin = o ? o.pin : getCfgPin(), okPin = /^\d{6}$/.test(pin) && (o ? !!o.on : getCfgSup()), url = /^https?:/.test(location.href) ? location.origin + '/' : 'https://example.com/';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -4696,20 +4700,52 @@ async function lkDisconnect(model, onDone) {
     toast('Đã hủy kết nối ' + model, 'warn');
   } finally { lkBusy = false; lkRefresh(); }
 }
+/* Sau khi tạo file thành công: nhập mật khẩu 6 số và chọn Mã hóa ON / OFF cho file đó */
+function lkAskProtect(model) {
+  return new Promise(res => {
+    const pin0 = getCfgPin(), on0 = getCfgSup() && /^\d{6}$/.test(pin0);
+    modal(`<h4>🔐 Bảo vệ file cấu hình</h4>
+      <p>Đã tạo file cho <b>${esc(model)}</b>. Nhập mật khẩu gỡ 6 số và chọn bật / tắt mã hóa cho file này.</p>
+      <label for="lkpPin">Mật khẩu gỡ cấu hình (6 số)</label>
+      <input id="lkpPin" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="VD: 123456" value="${esc(pin0)}" style="letter-spacing:4px;font-weight:800">
+      <label style="display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:800;cursor:pointer"><input type="checkbox" id="lkpOn" ${on0 ? 'checked' : ''} style="width:20px;height:20px;margin:0"><span>Mã hóa (khóa gỡ bằng mật khẩu): <b id="lkpSt">${on0 ? 'ON' : 'OFF'}</b></span></label>
+      <small id="lkpHint" style="display:block;margin-top:6px;font-weight:600;color:#b45309"></small>
+      <div class="lk-err" id="lkpErr" style="color:#dc2626;font-weight:700;margin-top:6px"></div>
+      ${btns('Bỏ qua (OFF)', 'Hoàn tất')}`);
+    const M = $('#modal'), g = id => document.getElementById(id);
+    const upd = () => { const on = g('lkpOn'); if (!on) return; g('lkpSt').textContent = on.checked ? 'ON' : 'OFF'; g('lkpHint').textContent = on.checked ? 'ON: gỡ file phải nhập mật khẩu, nhưng chỉ cài được trên iPhone đã Supervised.' : 'OFF: file cài bình thường trên iPhone thường, có thể gỡ không cần mật khẩu.'; };
+    upd();
+    let done = false;
+    const fin = v => { if (done) return; done = true; clearInterval(iv); M.removeEventListener('click', onClick, true); M.removeEventListener('input', onInput, true); M.removeEventListener('change', onChange, true); if (v) { setCfgPin(v.pin); setCfgSup(v.on); } showLink(); res(v || { pin: '', on: false }); };
+    const onInput = e => { if (e.target && e.target.id === 'lkpPin') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); g('lkpErr').textContent = ''; } };
+    const onChange = e => { if (e.target && e.target.id === 'lkpOn') upd(); };
+    const onClick = e => {
+      const t = e.target && e.target.closest ? e.target.closest('#mo,#mc') : null; if (!t || !g('lkpPin')) return;
+      e.preventDefault(); e.stopPropagation();
+      if (t.id === 'mc') return fin(null);
+      const v = g('lkpPin').value.trim(), on = g('lkpOn').checked;
+      if (on && !/^\d{6}$/.test(v)) { g('lkpErr').textContent = 'Mật khẩu phải đúng 6 chữ số'; return g('lkpPin').focus(); }
+      fin({ pin: v, on });
+    };
+    M.addEventListener('click', onClick, true); M.addEventListener('input', onInput, true); M.addEventListener('change', onChange, true);
+    const iv = setInterval(() => { if (!g('lkpPin')) fin(null); }, 300);
+    setTimeout(() => { const pi = g('lkpPin'); if (pi) pi.focus(); }, 50);
+  });
+}
 async function lkGenCfg(model, deviceKey) {
   if (lkBusy) return;
-  if (!/^\d{6}$/.test(getCfgPin())) { toast(ROLE === 'admin' ? 'Hãy đặt mật khẩu gỡ cấu hình 6 số rồi bấm Lưu trước khi tạo file' : 'Admin chưa đặt mật khẩu gỡ cấu hình 6 số', 'error'); return; }
   lkBusy = true;
   try {
     await lkRun({
       kind: 'gen', title: 'Đang tạo file cấu hình', sub: model, from: lkImg('addfile', '', '📄'), to: lkImg('cfgfile', '', '✅'), okText: 'Đã tạo file cấu hình', okSub: 'MDM-' + lkSlug(model) + '.mobileconfig',
       steps: ['Đọc thông số ' + model, 'Tạo payload dành riêng cho kiểu máy', 'Gán định danh & UUID', 'Đóng gói file .mobileconfig']
     });
+    const prot = ROLE === 'admin' ? await lkAskProtect(model) : undefined; /* hỏi mật khẩu 6 số + bật/tắt mã hóa sau khi tạo file thành công */
     const s = LK();
     const dev = deviceKey === 'main' ? s.cur : s.devs.find(d => d.id === deviceKey);
     const cfgKey = deviceKey ? deviceKey + '|' + model : model;
     const suffix = dev && dev.serial ? '-' + lkSlug(dev.serial) : '';
-    s.cfgs[cfgKey] = { file: 'MDM-' + lkSlug(model) + suffix + '.mobileconfig', at: Date.now(), xml: lkConfigXml(model) };
+    s.cfgs[cfgKey] = { file: 'MDM-' + lkSlug(model) + suffix + '.mobileconfig', at: Date.now(), xml: lkConfigXml(model, prot), enc: prot ? !!(prot.on && /^\d{6}$/.test(prot.pin)) : getCfgSup() && /^\d{6}$/.test(getCfgPin()) };
     if (deviceKey) delete s.inst[cfgKey];
     else Object.keys(s.inst).forEach(k => { if (k.split('|')[1] === model) delete s.inst[k]; });
     lkSave(s); toast('Đã tạo file cấu hình cho ' + model, 'success');
@@ -4937,7 +4973,7 @@ function showLink() {
       <dl class="lk-kv"><dt><img class="lk-mac" src="https://img.icons8.com/3d-fluency/94/mac-os.png" alt="" draggable="false" onerror="this.replaceWith(document.createTextNode('💻'))"> Tên máy</dt><dd>${esc(d.model)}${lkIdent(d.model) ? ' · ' + esc(lkIdent(d.model)) : ''}</dd><dt>Số máy</dt><dd>${esc(d.modelNumber || '—')}</dd><dt>Số sê-ri</dt><dd>${esc(d.serial || '—')}</dd><dt>IMEI</dt><dd>${d.imei ? esc(fmtImei(d.imei)) : '—'}</dd><dt>ICCID</dt><dd>${esc(d.iccid || '—')}</dd><dt>Liên kết lúc</dt><dd>${d.at ? esc(fmtTime(d.at)) : '—'}</dd></dl></div>`).join('') : '<div class="lk-empty">Chưa có thiết bị nào được liên kết</div>'}
 
     <div class="lk-sec"><span class="lk-num">4</span> File cấu hình iPhone <small>Mỗi kiểu máy có một file riêng</small></div>
-    ${ROLE === 'admin' ? `<label>Mật khẩu gỡ cấu hình (6 số, do Admin đặt)</label><div class="lk-row" style="margin-bottom:6px"><input id="lkPin" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="VD: 123456" value="${esc(getCfgPin())}" style="margin-bottom:0;letter-spacing:4px;font-weight:800"><button type="button" class="b-ok lk-btn" id="lkPinSave">Lưu</button></div><small style="display:block;margin-bottom:10px;color:#64748b;font-weight:600">Khi gỡ file cấu hình khỏi iPhone phải nhập đúng mật khẩu này. Chỉ áp dụng cho file tạo sau khi lưu.</small>` : `<div class="lk-warn sm" style="margin:0 0 10px"><span class="lw-t">🔐 File cấu hình khi gỡ khỏi iPhone cần mật khẩu 6 số do Admin đặt.</span></div>`}
+    ${ROLE === 'admin' ? `<label>Mật khẩu gỡ cấu hình (6 số, do Admin đặt)</label><div class="lk-row" style="margin-bottom:6px"><input id="lkPin" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="VD: 123456" value="${esc(getCfgPin())}" style="margin-bottom:0;letter-spacing:4px;font-weight:800"><button type="button" class="b-ok lk-btn" id="lkPinSave">Lưu</button></div><small style="display:block;margin-bottom:10px;color:#64748b;font-weight:600">Khi gỡ file cấu hình khỏi iPhone phải nhập đúng mật khẩu này. Chỉ áp dụng cho file tạo sau khi lưu.</small><label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 6px;font-weight:700;cursor:pointer"><input type="checkbox" id="lkSup" ${getCfgSup() ? 'checked' : ''} style="width:18px;height:18px;margin:2px 0 0;flex:0 0 18px"><span>iPhone đã được giám sát (Supervised) – bật khóa gỡ bằng mật khẩu</span></label><small style="display:block;margin-bottom:10px;color:#b45309;font-weight:600">Chỉ bật khi iPhone đã Supervised (qua Apple Configurator). iPhone thường sẽ báo “Cài đặt hồ sơ thất bại”, nên để tắt thì file cài bình thường nhưng có thể gỡ không cần mật khẩu.</small>` : `<div class="lk-warn sm" style="margin:0 0 10px"><span class="lw-t">🔐 File cấu hình khi gỡ khỏi iPhone cần mật khẩu 6 số do Admin đặt.</span></div>`}
     <label>Tạo file cấu hình cho kiểu máy</label>
     <div class="lk-row"><select id="lkCM" style="margin-bottom:0">${lkOpts(lkUI.cm, s)}</select><button type="button" class="b-ok lk-btn" id="lkGen">Tạo file</button></div>
     ${cfgFiles.length ? `<div class="lk-chips" style="margin-top:8px">${cfgFiles.map(m => `<span class="lk-chip" title="${esc(s.cfgs[m].file)}">${lkImg('cfgfile', 'cfgic', '📄')} ${esc(m.split('|').pop())}<button type="button" data-lkdl="${esc(m)}" title="Tải xuống" aria-label="Tải xuống ${esc(m)}">${lkImg('dl', 'dlic', '⬇')}</button></span>`).join('')}</div>` : ''}
@@ -4979,6 +5015,7 @@ function showLink() {
   $('#modal').querySelectorAll('[data-lkc]').forEach(b => b.onclick = () => { const t = LK(), d = t.devs.find(x => x.id === b.dataset.lkc); if (d) lkConnect(d.model, () => { const u = LK(), x = u.devs.find(z => z.id === d.id); if (!x) return; if (x.wasMain && !u.cur) { u.cur = { model: x.model, modelNumber: x.modelNumber, serial: x.serial, imei: x.imei || '', iccid: x.iccid || '', at: Date.now() }; Object.keys(u.cfgs).forEach(k => { if (k.startsWith(x.id + '|')) { u.cfgs['main' + k.slice(x.id.length)] = u.cfgs[k]; delete u.cfgs[k]; } }); u.devs = u.devs.filter(z => z.id !== x.id); } else x.on = true; lkSave(u); }); });
   $('#modal').querySelectorAll('[data-lkrm]').forEach(b => b.onclick = () => { const t = LK(); t.devs = t.devs.filter(x => x.id !== b.dataset.lkrm); lkSave(t); toast('Đã xóa thiết bị khỏi danh sách liên kết', 'warn'); lkRefresh(); });
   q('#lkCM').onchange = e => { lkUI.cm = e.target.value; };
+  { const sp = $('#lkSup'); if (sp) sp.onchange = () => { setCfgSup(sp.checked); toast(sp.checked ? 'Đã bật khóa gỡ (chỉ dùng cho iPhone Supervised). Hãy tạo lại file.' : 'Đã tắt khóa gỡ: file cài được trên iPhone thường. Hãy tạo lại file.', 'info'); }; }
   { const ps = $('#lkPinSave'), pi = $('#lkPin');
     if (ps && pi) {
       pi.oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
