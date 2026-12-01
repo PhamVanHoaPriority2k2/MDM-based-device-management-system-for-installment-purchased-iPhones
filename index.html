@@ -4596,7 +4596,7 @@ const getCfgPin = () => { try { return localStorage.getItem(CFG_PIN_KEY) || ''; 
 const setCfgPin = v => { try { localStorage.setItem(CFG_PIN_KEY, v); } catch (e) {} };
 const LK_INFO = ['📞 : 0869 719 516 (Zalo)', 'Email : phamvanhoaprogrammer@gmail.com', 'Thiết bị đã được đăng ký bởi MDM MANAGER ✅', 'PHẦN MỀM ĐƯỢC QUẢN LÝ BỞI PHẠM VĂN HÒA PROGRAMMER'].join('\n');
 function lkConfigXml(model) {
-  const slug = lkSlug(model), id = lkIdent(model), pin = getCfgPin(), url = /^https?:/.test(location.href) ? location.origin + '/' : 'https://example.com/';
+  const slug = lkSlug(model), id = lkIdent(model), pin = getCfgPin(), okPin = /^\d{6}$/.test(pin), url = /^https?:/.test(location.href) ? location.origin + '/' : 'https://example.com/';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -4611,16 +4611,23 @@ function lkConfigXml(model) {
       <key>PayloadDisplayName</key><string>MDM Manager</string>
       <key>Label</key><string>MDM Manager</string>
       <key>URL</key><string>${esc(url)}</string>
-      <key>IsRemovable</key><true/>
+      <key>IsRemovable</key><${okPin ? 'false' : 'true'}/>
       <key>FullScreen</key><true/>
-    </dict>
+    </dict>${okPin ? `
+    <dict>
+      <key>PayloadType</key><string>com.apple.profileRemovalPassword</string>
+      <key>PayloadVersion</key><integer>1</integer>
+      <key>PayloadIdentifier</key><string>com.mdm.manager.${esc(slug)}.removalpw</string>
+      <key>PayloadUUID</key><string>${lkUuid()}</string>
+      <key>PayloadDisplayName</key><string>Mật khẩu gỡ cấu hình</string>
+      <key>RemovalPassword</key><string>${pin}</string>
+    </dict>` : ''}
   </array>
   <key>PayloadDescription</key><string>${esc(LK_INFO)}</string>
   <key>PayloadDisplayName</key><string>MDM Manager – ${esc(model)}</string>
   <key>PayloadIdentifier</key><string>com.mdm.manager.${esc(slug)}</string>
   <key>PayloadOrganization</key><string>MDM MANAGER – PHẠM VĂN HÒA PROGRAMMER</string>
-  <key>PayloadRemovalDisallowed</key><false/>
-  ${/^\d{6}$/.test(pin) ? `<key>RemovalPassword</key><string>${pin}</string>` : ''}
+  <key>PayloadRemovalDisallowed</key><${okPin ? 'true' : 'false'}/>
   <key>PayloadType</key><string>Configuration</string>
   <key>PayloadUUID</key><string>${lkUuid()}</string>
   <key>PayloadVersion</key><integer>1</integer>
