@@ -2344,6 +2344,7 @@ function readForm(self) {
   else if (!f.serial) err = 'Vui lòng nhập Số sê-ri';
   else if (!(self && self.serial === f.serial) && fmtCheck('sn', f.serial)) err = 'Không thể xác minh: ' + fmtCheck('sn', f.serial);
   else if (f.modelNumber && !(self && self.modelNumber === f.modelNumber) && fmtCheck('mn', f.modelNumber)) err = 'Không thể xác minh: ' + fmtCheck('mn', f.modelNumber);
+  else if (f.phone && !/^\d{10}$/.test(f.phone)) err = 'Số điện thoại phải đủ 10 số';
   else if (devices.some(x => x !== self && x.serial === f.serial)) err = 'Số sê-ri đã tồn tại';
   else if (f.imei && !(self && self.imei === f.imei) && fmtCheck('imei', f.imei)) err = 'Không thể xác minh: ' + fmtCheck('imei', f.imei);
   else if (f.iccid && !(self && self.iccid === f.iccid) && fmtCheck('iccid', f.iccid)) err = 'Không thể xác minh: ' + fmtCheck('iccid', f.iccid);
@@ -2481,7 +2482,7 @@ $('#grid').addEventListener('click', e => {
   if (a === 'detail') return showDetail(d);
   if (a === 'phone') {
     modal(`<h4>SĐT khách</h4><input id="ph" inputmode="tel" placeholder="09xx xxx xxx" value="${esc(d.phone)}">${btns('Hủy', 'Lưu')}`);
-    $('#mc').onclick = close; $('#mo').onclick = () => { d.phone = $('#ph').value.trim(); log(d, 'Cập nhật SĐT khách'); close(); render(); toast('Đã lưu số điện thoại'); }; return;
+    $('#mc').onclick = close; $('#mo').onclick = () => { const pv = $('#ph').value.trim(); if (pv && !/^\d{10}$/.test(pv)) return toast('Số điện thoại phải đủ 10 số', 'error'); d.phone = pv; log(d, 'Cập nhật SĐT khách'); close(); render(); toast('Đã lưu số điện thoại'); }; return;
   }
   if (a === 'rename') {
     modal(`<h4>Đổi tên thiết bị</h4><input id="nm" value="${esc(d.name)}">${btns('Hủy', 'Lưu')}`);
@@ -2644,7 +2645,7 @@ function applyAdminBtns() { [['accBtn', 'accounts'], ['cfgBtn', 'config'], ['res
 let outing = false;
 function doLogout(msg) {
   if (outing) return; outing = true;
-  clearSession(); try { sessionStorage.setItem('mdm-flash', msg || 'Đã đăng xuất'); } catch (x) {}
+  clearSession(); try { sessionStorage.setItem('mdm-flash', msg || 'Đã đăng xuất'); sessionStorage.setItem('mdm-flash-kind', srvOff() ? 'srv' : MT().on ? 'maint' : ''); } catch (x) {}
   const reload = () => location.reload();
   setTimeout(reload, 5000); /* an toàn: luôn thoát dù animation lỗi */
   (async () => {
@@ -2708,7 +2709,9 @@ function rentTick() {
     doLogout('Tài khoản đã hết hạn hoặc bị khóa'); return;
   }
   const d = Math.floor(ms / DAY), h = Math.floor(ms % DAY / 36e5), m = Math.floor(ms % 36e5 / 6e4), sc = Math.floor(ms % 6e4 / 1e3);
-  el.style.display = ''; el.textContent = `⏳ Còn ${d} ngày ${pad(h)}:${pad(m)}:${pad(sc)}`;
+  el.style.display = '';
+  if (!el.dataset.built) { el.dataset.built = '1'; el.innerHTML = '<img class="rc-ic" src="https://img.icons8.com/3d-fluent/100/hourglass.png" alt="" width="100" height="100" draggable="false" onerror="this.replaceWith(document.createTextNode(\'⏳\'))"><span class="rc-t"></span>'; }
+  const rt = el.querySelector('.rc-t'); if (rt) rt.textContent = `Còn ${d} ngày ${pad(h)}:${pad(m)}:${pad(sc)}`;
 }
 setInterval(rentTick, 1000);
 
@@ -2894,8 +2897,8 @@ function showAccounts() {
     const when = adm ? `Tạo lúc: ${fmtTime(u.created)}` : s === 'approved' && u.expiresAt ? `Hết hạn: ${fmtTime(u.expiresAt)}` : `Đăng ký: ${fmtTime(u.created)}`;
     return `<div class="ar" data-n="${esc(u.name)}">
       <div class="ar-main"><label class="sel-chk" title="Chọn tài khoản"><input type="checkbox" data-sela="${esc(u.name)}" ${selAcc.has(u.name) ? 'checked' : ''}><i></i></label>${stIcon(s)}
-        <div class="ar-info"><b>${esc(u.name)}${adm ? ` <span class="pill">${ic('uadmin', 'ic-pill')} Admin</span>` : ''}</b><small>${adm ? `Admin · ${permOf(u).length}/${PERMS.length} quyền` : `${esc(u.order || '—')} · ${u.months} tháng · ${fmtMoney(u.price)}`}</small><small>${contact}</small><small>${when}</small><small class="walline">${ic('wallet')} Số dư: <b>${fmtMoney(u.balance)}</b>${lockTxt(u)}</small></div>
-        <div class="ar-act">${q}<button type="button" class="ib" data-wal title="Ví / nạp tiền">${ic('wallet')}</button>${adm ? '' : `<button type="button" class="ib ${isLk(u) ? 'no' : ''}" data-lock title="Khoá tài khoản / chức năng">${isLk(u) ? '🔒' : '🔓'}</button>`}<button type="button" class="ib" data-edit title="Chỉnh sửa">${IC.edit}</button><button type="button" class="ib no" data-del title="Xoá">${IC.del}</button></div>
+        <div class="ar-info"><b>${esc(u.name)}${adm ? ` <span class="pill">${ic('uadmin', 'ic-pill')} Admin</span>` : ''}</b><small>${adm ? `Admin · ${permOf(u).length}/${PERMS.length} quyền` : `${esc(u.order || '—')} · ${u.months} tháng · ${fmtMoney(u.price)}`}</small><small>${contact}</small><small>${when}</small><small class="walline">${ic('coin', 'ic-coin')} Số dư: <b>${fmtMoney(u.balance)}</b>${lockTxt(u)}</small></div>
+        <div class="ar-act">${q}<button type="button" class="ib" data-wal title="Ví / nạp tiền">${ic('coin', 'ic-coin')}</button>${adm ? '' : `<button type="button" class="ib ${isLk(u) ? 'no' : ''}" data-lock title="Khoá tài khoản / chức năng">${isLk(u) ? '🔒' : '🔓'}</button>`}<button type="button" class="ib" data-edit title="Chỉnh sửa">${IC.edit}</button><button type="button" class="ib no" data-del title="Xoá">${IC.del}</button></div>
       </div>
       <div class="ar-edit">
         <div class="g2"><div><label>Tài khoản</label><input class="ac_u" value="${esc(u.name)}"></div><div><label>Mật khẩu</label><input class="ac_p" value="${esc(u.pwPlain || '')}" placeholder="≥8 ký tự, 1 hoa, 1 số"></div>
@@ -3359,7 +3362,7 @@ resetRootOnce().then(ensureRoot).then(function initAuth() {
   } catch (x) {}
 });
 
-setTimeout(() => { try { const f = sessionStorage.getItem('mdm-flash'); if (f) { sessionStorage.removeItem('mdm-flash'); toast(f, 'info'); } } catch (x) {} }, 400);
+setTimeout(() => { try { const f = sessionStorage.getItem('mdm-flash'), fk = sessionStorage.getItem('mdm-flash-kind'); if (f) { sessionStorage.removeItem('mdm-flash'); sessionStorage.removeItem('mdm-flash-kind'); if ((fk === 'srv' && !srvOff()) || (fk === 'maint' && !MT().on)) return; toast(f, 'info'); } } catch (x) {} }, 400);
 
 /* ================= QUÊN MẬT KHẨU ================= */
 $('#forgotLink').onclick = e => { e.preventDefault(); $('#fp_user').value = $('#lg_user').value.trim(); showAuth('forgot'); };
@@ -4822,7 +4825,7 @@ const LK_OTP_SEC = 59, LK_OTP_KEY = 'mdm-lk-contact';
 const lkOtp = { email: '', phone: '', code: '', exp: 0, tries: 0, sent: false, expired: false, err: '', iv: 0, verified: null };
 try { const v = JSON.parse(localStorage.getItem(LK_OTP_KEY) || 'null'); if (v && v.email && v.phone) { lkOtp.verified = v; lkOtp.email = v.email; lkOtp.phone = v.phone; } } catch (e) {}
 const lkOtpEmailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-const lkOtpPhoneOk = v => /^(0|\+?84)\d{9}$/.test(v.replace(/[\s.\-()]/g, ''));
+const lkOtpPhoneOk = v => /^\d{10}$/.test(v);
 const lkOtpGen = () => { const a = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(a); return String(a[0] % 1000000).padStart(6, '0'); };
 function lkOtpHtml() { return '<div class="lk-otp" id="lkOtp">' + lkOtpInner() + '</div>'; }
 function lkOtpInner() {
@@ -4859,7 +4862,7 @@ function lkOtpWire() {
     if (!o.email) { lkOtpErr('Vui lòng nhập email'); return g('lkEm').focus(); }
     if (!lkOtpEmailOk(o.email)) { lkOtpErr('Email không hợp lệ. Ví dụ: ten@gmail.com'); return g('lkEm').focus(); }
     if (!o.phone) { lkOtpErr('Vui lòng nhập số điện thoại'); return g('lkPh').focus(); }
-    if (!lkOtpPhoneOk(o.phone)) { lkOtpErr('Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0 hoặc +84)'); return g('lkPh').focus(); }
+    if (!lkOtpPhoneOk(o.phone)) { lkOtpErr('Số điện thoại phải đủ 10 số'); return g('lkPh').focus(); }
     o.code = lkOtpGen(); o.exp = Date.now() + LK_OTP_SEC * 1000; o.tries = 0; o.sent = true; o.expired = false; o.err = '';
     toast('Đã gửi mã OTP tới ' + o.email + ' và ' + o.phone, 'success');
     lkOtpPaint(); if (g('lkOtpIn')) g('lkOtpIn').focus();
@@ -6315,5 +6318,70 @@ html .acts .a::after{background:linear-gradient(100deg,transparent,rgba(255,255,
 })();
 </script>
 
+
+<style id="fix-mobile-wallet-footer-theme">
+/* ===== 1) Mobile: sửa ô số dư bị bóp méo / đồng hồ thuê đè lên logo ===== */
+@media(max-width:700px){
+  html .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+  html .top .user{display:contents}
+  html .top .brand{order:1;flex:0 0 auto;min-width:0}
+  html .top #walletChip{order:2;flex:1 1 0;min-width:0;width:auto;max-width:none;margin-left:auto}
+  html .top .usermenu{order:3;flex:0 0 auto}
+  html .top #rentClock{order:4;flex:1 0 100%;box-sizing:border-box;text-align:center;font-size:12.5px;padding:5px 10px;border-radius:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  html .top .search{order:5;flex:1 1 100%;min-width:0}
+  html .top #clock,html .top .who{display:none}
+}
+/* ===== 2) Footer: bỏ màu vàng cố định, đổi sáng/tối theo chế độ hệ thống ===== */
+html{--ft-ink:#0f172a;--ft-sub:#475569;--ft-mut:#64748b;--ft-soft:#f1f5f9;--ft-line:#e2e8f0;--ft-link:#2563eb}
+html[data-theme=dark]{--ft-ink:#e6edf7;--ft-sub:#b9c6dc;--ft-mut:#8b9bb4;--ft-soft:#0e1829;--ft-line:#2a3850;--ft-link:#7db3ff}
+html .adminfoot,html #authScreen .authbox .adminfoot{background:transparent!important;color:var(--ft-sub)!important;border-top-color:var(--ft-line)!important}
+html .adminfoot .af-title,html[data-theme=dark] .adminfoot .af-title{color:var(--ft-mut)!important}
+html .adminfoot .af-name,html[data-theme=dark] .adminfoot .af-name,html #authScreen .adminfoot b{color:var(--ft-ink)!important}
+html .adminfoot .af-chip,html #authScreen .adminfoot a.af-chip,html[data-theme=dark] .adminfoot .af-chip,html[data-theme=dark] #authScreen .adminfoot a.af-chip{background:var(--ft-soft)!important;color:var(--ft-ink)!important;border:1px solid var(--ft-line)!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}
+html .adminfoot .af-chip::before,html .adminfoot .af-chip::after{display:none!important;animation:none!important}
+html .adminfoot .af-chip:hover,html[data-theme=dark] .adminfoot .af-chip:hover{background:var(--ft-soft)!important;border-color:#60a5fa!important;filter:none!important}
+html .adminfoot .af-chip .af-tx small,html[data-theme=dark] .adminfoot .af-chip .af-tx small{color:var(--ft-mut)!important;text-shadow:none!important}
+html .adminfoot .af-chip .af-tx b,html #authScreen .adminfoot .af-chip .af-tx b,html[data-theme=dark] .adminfoot .af-chip .af-tx b,html[data-theme=dark] #authScreen .adminfoot .af-chip .af-tx b{color:var(--ft-ink)!important;text-shadow:none!important}
+html .adminfoot .af-chip .af-ic{filter:none!important}
+html .adminfoot .ck-reopen,html .adminfoot a:not(.af-chip){color:var(--ft-link)!important}
+</style>
+
+<script id="phone-10-digits">
+/* Mọi ô nhập số điện thoại: chỉ nhận chữ số, tối đa 10 số (kiểm tra đủ 10 số khi lưu) */
+(function(){
+  var SEL='#rg_phone,#f_phone,#na_ph,.ac_ph,#lkPh,#ph[inputmode=tel]';
+  function clean(v){
+    v=String(v||'').replace(/[\s.\-()]/g,'');
+    if(/^\+?84\d{9}$/.test(v)) v='0'+v.replace(/^\+?84/,'');
+    return v.replace(/\D/g,'').slice(0,10);
+  }
+  function fixMulti(v){ return v.split('\n').map(function(l){ return l.split(/([,;])/).map(function(p,i){return i%2?p:clean(p)}).join(''); }).join('\n'); }
+  function prep(el){ if(el&&el.matches&&el.matches(SEL)){ el.setAttribute('maxlength','10'); el.setAttribute('inputmode','tel'); el.setAttribute('autocomplete','off'); } }
+  document.addEventListener('focusin',function(e){ prep(e.target); },true);
+  document.addEventListener('input',function(e){
+    var t=e.target; if(!t||!t.matches) return;
+    if(t.matches(SEL)){ var c=clean(t.value); if(t.value!==c) t.value=c; }
+    else if(t.id==='rt_ph'){ var m=fixMulti(t.value); if(t.value!==m) t.value=m; }
+  },true);
+  function init(){ document.querySelectorAll(SEL).forEach(prep); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+
+<style id="fix-maint-notice-only-when-on">
+/* Thông báo bảo trì / tắt máy chủ ở màn đăng nhập: chỉ hiện khi đang bật, còn lại ẩn hẳn */
+#authScreen .mtban:not(.show){display:none!important;margin:0!important;padding:0!important;border:0!important;min-height:0!important}
+</style>
+
+<style id="rent-clock-hourglass">
+#rentClock{display:inline-flex;align-items:center;gap:6px}
+#rentClock .rc-ic{width:22px;height:22px;flex:0 0 22px;object-fit:contain;margin:0;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(120,53,15,.35))}
+#rentClock .rc-t{white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+
+<style id="acc-balance-coin-icon">
+.ar img.ic-coin{width:20px;height:20px;margin:0;vertical-align:middle;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(15,23,42,.3))}
+.ar .ib img.ic-coin{width:24px;height:24px}
+</style>
 </body>
 </html>
