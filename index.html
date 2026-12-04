@@ -3285,6 +3285,12 @@ function lgGate() {
     lp.placeholder = ok ? '' : 'Nhập đúng tên để mở';
   }
   if (!ok && lp.value) lp.value = '';
+  let note = $('#lg_uok');
+  if (!note) {
+    note = document.createElement('div'); note.id = 'lg_uok'; note.setAttribute('role', 'status'); note.textContent = '✓ Tên đăng nhập chính xác';
+    lu.closest('.fld').appendChild(note);
+  }
+  note.hidden = !ok;
   return ok;
 }
 $('#lg_user').addEventListener('input', lgGate);
@@ -3949,6 +3955,7 @@ Tìm tên, serial, IMEI, số điện thoại...|Search name, serial, IMEI, phon
 Ví của tôi|My wallet|我的钱包
 Đăng xuất|Log out|退出登录
 Nhập đúng tên để mở|Enter a valid username to unlock|输入正确的用户名后解锁
+Tên đăng nhập chính xác|Username is correct|用户名正确
 Tên đăng nhập không đúng|Incorrect username|用户名不正确
 Chào buổi sáng|Good morning|早上好
 Chào buổi trưa|Good noon|中午好
@@ -6947,6 +6954,9 @@ button,a,select{touch-action:manipulation}
 }
 </style>
 <style id="lg-gate-css">
+#lg_uok{margin-top:5px;font-size:12.5px;font-weight:800;color:#15803d}
+#lg_uok[hidden]{display:none}
+html[data-theme=dark] #lg_uok{color:#4ade80}
 .fld.lg-off{opacity:.45}
 .fld.lg-off input{cursor:not-allowed;filter:grayscale(1)}
 .fld.lg-off .pwtoggle{pointer-events:none}
