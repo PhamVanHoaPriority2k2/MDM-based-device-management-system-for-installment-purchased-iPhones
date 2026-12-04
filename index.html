@@ -3113,10 +3113,32 @@ function showSwitchAcc(noAuto) {
 function enterApp(name) {
   try { rememberAcc(name); } catch (x) {}
   $('#authScreen').classList.remove('show'); applyRole(name);
-  $('#curEmail').innerHTML = esc('Xin chào, ' + name) + ' ' + (ROLE === 'admin' ? ic('ushield', 'ic-sh') : ic('hello')); $('#curUser').textContent = ROLE === 'admin' ? ((getUsers().find(x => x.name === name) || {}).root ? 'Quản trị viên gốc' : 'Quản trị viên') : 'Tài khoản thuê'; $('#curAvatar').innerHTML = ic(ROLE === 'admin' ? 'uadmin' : 'uuser', 'ic-av');
-  $('#helloName').innerHTML = esc('Xin chào, ' + name) + ' ' + ic('hello', 'ic-hi'); $('#helloRole').textContent = ROLE === 'admin' ? ((getUsers().find(x => x.name === name) || {}).root ? 'Quản trị viên gốc' : 'Quản trị viên') : 'Tài khoản thuê';
-  $('#helloSub').textContent = new Date().toLocaleDateString(LCODE, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) + ' · Chúc bạn một ngày làm việc hiệu quả';
+  $('#curEmail').innerHTML = esc(greetNow().hi + ', ' + name) + ' ' + (ROLE === 'admin' ? ic('ushield', 'ic-sh') : ic('hello')); $('#curUser').textContent = ROLE === 'admin' ? ((getUsers().find(x => x.name === name) || {}).root ? 'Quản trị viên gốc' : 'Quản trị viên') : 'Tài khoản thuê'; $('#curAvatar').innerHTML = ic(ROLE === 'admin' ? 'uadmin' : 'uuser', 'ic-av');
+  $('#helloName').innerHTML = esc(greetNow().hi + ', ' + name) + ' ' + ic('hello', 'ic-hi'); $('#helloRole').textContent = ROLE === 'admin' ? ((getUsers().find(x => x.name === name) || {}).root ? 'Quản trị viên gốc' : 'Quản trị viên') : 'Tài khoản thuê';
+  $('#helloSub').textContent = new Date().toLocaleDateString(LCODE, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) + ' · ' + greetNow().wish;
+  greetKey = greetStamp();
 }
+/* ---- lời chào theo giờ của thiết bị ---- */
+let greetKey = '';
+function greetNow(h = new Date().getHours()) {
+  if (h >= 5 && h < 11) return { hi: 'Chào buổi sáng', wish: 'Chúc bạn một ngày làm việc hiệu quả' };
+  if (h >= 11 && h < 13) return { hi: 'Chào buổi trưa', wish: 'Chúc bạn một buổi trưa vui vẻ' };
+  if (h >= 13 && h < 18) return { hi: 'Chào buổi chiều', wish: 'Chúc bạn một buổi chiều làm việc hiệu quả' };
+  return { hi: 'Chào buổi tối', wish: 'Chúc bạn một buổi tối vui vẻ' };
+}
+function greetStamp() { return greetNow().hi + new Date().toDateString(); }
+/* đổi lời chào khi sang buổi mới, sang ngày mới hoặc mở lại ứng dụng */
+function greetRefresh() {
+  if (!greetKey || !CUR || greetKey === greetStamp()) return;
+  const set = (q, icon) => { const el = $(q); if (el) el.innerHTML = esc(greetNow().hi + ', ' + CUR) + ' ' + icon; };
+  set('#curEmail', ROLE === 'admin' ? ic('ushield', 'ic-sh') : ic('hello'));
+  set('#helloName', ic('hello', 'ic-hi'));
+  $('#helloSub').textContent = new Date().toLocaleDateString(LCODE, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) + ' · ' + greetNow().wish;
+  greetKey = greetStamp();
+}
+setInterval(greetRefresh, 30000);
+document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('tab-hidden', document.hidden); if (!document.hidden) greetRefresh(); });
+window.addEventListener('focus', greetRefresh);
 /* ---- Ghi nhớ đăng nhập: lưu tài khoản + mật khẩu khi tick, tự điền lại lần sau ---- */
 const REM_KEY = 'mdm-remember';
 const remEnc = t => { try { return btoa(unescape(encodeURIComponent(t))); } catch (x) { return ''; } };
@@ -3286,10 +3308,10 @@ $('#loginForm').addEventListener('submit', async e => {
     saveSession(u.name, $('#lg_remember').checked); if ($('#lg_remember').checked) remSave(u.name, pw); else remClear(); if (!isAdminU(u)) pushLoginLog(u.name);
     L.step(2); $('#lg_pw').value = ''; enterApp(u.name); render(); renderLog(); await sleep(450);
     L.step(3); await sleep(420);
-    L.ok('Đăng nhập thành công', 'Xin chào, ' + u.name); await sleep(800);
+    L.ok('Đăng nhập thành công', greetNow().hi + ', ' + u.name); await sleep(800);
     document.body.classList.add('app-in'); L.hide();
     setTimeout(() => document.body.classList.remove('app-in'), 1500);
-    toast('Xin chào, ' + u.name + '! Đăng nhập thành công.', 'success');
+    toast(greetNow().hi + ', ' + u.name + '! Đăng nhập thành công.', 'success');
     setTimeout(() => { try { pollWallet(); } catch (x) {} }, 900);
   } catch (x) {
     L.hide(); err('Đã xảy ra lỗi, vui lòng thử lại');
@@ -3304,7 +3326,7 @@ $('#logoutBtn').onclick = () => {
   const btn = $('#menuBtn'), pop = $('#menuPop'); if (!btn || !pop) return;
   const close = () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   const open = () => {
-    $('#mpName').textContent = ($('#curEmail').textContent || '').replace(/^Xin chào,\s*/, '') || '—';
+    $('#mpName').textContent = ($('#curEmail').textContent || '').replace(/^[^,，]*[,，]\s*/, '') || '—';
     const adm = ROLE === 'admin'; $('#mpAv').innerHTML = ic(adm ? 'uadmin' : 'uuser', 'ic-mp');
     $('#mpRole').innerHTML = esc($('#curUser').textContent || '') + (adm ? ' ' + ic('ushield', 'ic-sh') : '');
     pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
@@ -3896,6 +3918,13 @@ const DICT = `Tải lại trang|Reload page|重新加载
 Tìm tên, serial, IMEI, số điện thoại...|Search name, serial, IMEI, phone...|搜索名称、序列号、IMEI、手机号...
 Ví của tôi|My wallet|我的钱包
 Đăng xuất|Log out|退出登录
+Chào buổi sáng|Good morning|早上好
+Chào buổi trưa|Good noon|中午好
+Chào buổi chiều|Good afternoon|下午好
+Chào buổi tối|Good evening|晚上好
+Chúc bạn một buổi trưa vui vẻ|Have a nice lunchtime|祝您中午愉快
+Chúc bạn một buổi chiều làm việc hiệu quả|Have a productive afternoon|祝您下午工作顺利
+Chúc bạn một buổi tối vui vẻ|Have a nice evening|祝您晚上愉快
 Xin chào|Hello|你好
 Quản trị viên gốc|Root administrator|超级管理员
 Tài khoản thuê|Rental account|租用账户
@@ -6873,6 +6902,17 @@ html[data-theme=dark] .themebtn .i-moon{display:none}
 html body .langbox{left:auto!important;top:auto!important;right:calc(max(14px,env(safe-area-inset-right)) + 54px);bottom:calc(46px + env(safe-area-inset-bottom));height:46px;box-sizing:border-box}
 html body:has(.cookie.show) .langbox{bottom:calc(140px + env(safe-area-inset-bottom))}
 @media(max-width:560px){html body:has(.cookie.show) .langbox{bottom:calc(215px + env(safe-area-inset-bottom))}}
+</style>
+<style id="smooth-css">
+/* mượt hơn: dừng hoạt ảnh khi ẩn tab, bớt hiệu ứng nặng trên điện thoại */
+html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-play-state:paused!important}
+.modal,.loglist{overscroll-behavior:contain}
+.fn-card,.loglist>div{content-visibility:auto;contain-intrinsic-size:auto 60px}
+button,a,select{touch-action:manipulation}
+@media(max-width:700px){
+  .hello::after,.walletchip::after,html .acts .a::after{animation:none!important;display:none!important}
+  *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
 </style>
 </body>
 </html>
