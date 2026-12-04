@@ -3273,6 +3273,36 @@ $('#rg_email').addEventListener('input', () => { if ($('#rg_email').value.includ
 $('#rg_email').addEventListener('blur', () => { if ($('#rg_email').value.trim()) vEmail(); });
 $('#lg_remember').addEventListener('change', e => { if (!e.target.checked) remClear($('#lg_user').value.trim()); });
 ['lg_user', 'lg_pw'].forEach(id => $('#' + id).addEventListener('input', () => { fe(id, ''); $('#lg_err').textContent = ''; }));
+/* ---- ô mật khẩu chỉ mở sáng khi tên đăng nhập đúng ---- */
+function lgGate() {
+  const lu = $('#lg_user'), lp = $('#lg_pw'); if (!lu || !lp) return true;
+  const name = lu.value.trim().toLowerCase(), ok = !!name && getUsers().some(u => u.name.toLowerCase() === name);
+  const wrap = lp.closest('.fld'), eye = wrap.querySelector('.pwtoggle');
+  if (wrap.dataset.gate !== String(ok)) {
+    wrap.dataset.gate = String(ok);
+    lp.readOnly = !ok; lp.tabIndex = ok ? 0 : -1; eye.disabled = !ok;
+    wrap.classList.toggle('lg-off', !ok); wrap.classList.toggle('lg-on', ok);
+    lp.placeholder = ok ? '' : 'Nhập đúng tên để mở';
+  }
+  if (!ok && lp.value) lp.value = '';
+  return ok;
+}
+$('#lg_user').addEventListener('input', lgGate);
+$('#lg_user').addEventListener('change', lgGate);
+/* Enter / Tiếp theo: tên đúng thì nhảy sang mật khẩu, sai thì báo ngay */
+$('#lg_user').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || $('#lg_pw').value) return;
+  e.preventDefault();
+  if (lgGate()) $('#lg_pw').focus(); else $('#loginForm').requestSubmit();
+});
+$('#loginForm').addEventListener('submit', e => {
+  if (!$('#lg_user').value.trim() || lgGate()) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  fe('lg_user', 'Tên đăng nhập không đúng'); focusBad('lg_user'); $('#lg_err').textContent = 'Tên đăng nhập không đúng';
+}, true);
+/* bắt cả trường hợp ô tên được điền bằng mã (ghi nhớ, đổi tài khoản) */
+setInterval(() => { if ($('#authScreen')?.classList.contains('show')) lgGate(); }, 300);
+setTimeout(lgGate, 0);
 let logging = false;
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -3918,6 +3948,8 @@ const DICT = `Tải lại trang|Reload page|重新加载
 Tìm tên, serial, IMEI, số điện thoại...|Search name, serial, IMEI, phone...|搜索名称、序列号、IMEI、手机号...
 Ví của tôi|My wallet|我的钱包
 Đăng xuất|Log out|退出登录
+Nhập đúng tên để mở|Enter a valid username to unlock|输入正确的用户名后解锁
+Tên đăng nhập không đúng|Incorrect username|用户名不正确
 Chào buổi sáng|Good morning|早上好
 Chào buổi trưa|Good noon|中午好
 Chào buổi chiều|Good afternoon|下午好
@@ -6913,6 +6945,13 @@ button,a,select{touch-action:manipulation}
   .hello::after,.walletchip::after,html .acts .a::after{animation:none!important;display:none!important}
   *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
+</style>
+<style id="lg-gate-css">
+.fld.lg-off{opacity:.45}
+.fld.lg-off input{cursor:not-allowed;filter:grayscale(1)}
+.fld.lg-off .pwtoggle{pointer-events:none}
+.fld.lg-on input{border-color:#22c55e!important;box-shadow:0 0 0 3px rgba(34,197,94,.22)!important}
+.fld{transition:opacity .2s}
 </style>
 </body>
 </html>
