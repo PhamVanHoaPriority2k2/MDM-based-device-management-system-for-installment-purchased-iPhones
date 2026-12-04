@@ -6866,9 +6866,10 @@ html[data-theme=dark] .fn .ok{color:#4ade80}html[data-theme=dark] .fn .bad{color
 /* nút ngôn ngữ nằm cạnh nút sáng / tối */
 .themebtn img{width:28px;height:28px;object-fit:contain;pointer-events:none}
 .themebtn span{font-size:20px;line-height:1}
-.themebtn .i-moon{display:none}
-html[data-theme=dark] .themebtn .i-sun{display:none}
-html[data-theme=dark] .themebtn .i-moon{display:block}
+html .themebtn .i-sun{display:none}
+html .themebtn .i-moon{display:block}
+html[data-theme=dark] .themebtn .i-sun{display:block}
+html[data-theme=dark] .themebtn .i-moon{display:none}
 html body .langbox{left:auto!important;top:auto!important;right:calc(max(14px,env(safe-area-inset-right)) + 54px);bottom:calc(46px + env(safe-area-inset-bottom));height:46px;box-sizing:border-box}
 html body:has(.cookie.show) .langbox{bottom:calc(140px + env(safe-area-inset-bottom))}
 @media(max-width:560px){html body:has(.cookie.show) .langbox{bottom:calc(215px + env(safe-area-inset-bottom))}}
